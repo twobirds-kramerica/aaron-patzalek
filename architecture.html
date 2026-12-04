@@ -3,14 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Two Birds — system architecture</title>
-<meta name="description" content="What runs, what it runs on, what talks to what. A working map of the Two Birds automation stack.">
+<title>System Architecture | Two Birds Innovation</title>
+<meta name="description" content="How the Two Birds Innovation automation system works: plain-English overview of capture, routing, isolated execution, verification, and static publishing.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
 <style>
-/* Fonts and palette are the site's own, pulled from v2-lab/css/tokens.css so
-   this page reads as a sibling of the HAL case study rather than a stray
-   document. Body stays deliberately clinical; the header carries the brand. */
 @font-face{
   font-family:'Bricolage Grotesque';
   src:url('v2-lab/fonts/bricolage-grotesque/BricolageGrotesque-Variable-latin.woff2') format('woff2');
@@ -23,458 +20,428 @@
 }
 
 :root{
-  /* warm paper + copper, matching the case study */
-  --bg:#FAF9F7; --panel:#FFFFFF; --panel2:#F2F0EC; --line:#E2DED7;
-  --text:#20262E; --dim:#4E5A66; --faint:#68717D;
-  --accent:#9C4A0A; --accent-raw:#C86B1E; --accent-light:#F7ECE1;
-  --run:#1A7F37; --warn:#9A6700; --dead:#CF222E; --plan:#7B8590; --link:#9C4A0A;
-  --ink:#151A20;
+  --bg:#F5F6F8; --panel:#FFFFFF; --panel2:#EEF1F5; --line:#DCE1E8;
+  --text:#0D1B2A; --dim:#475569; --faint:#64748B;
+  --blue:#0066CC; --blue-soft:#EBF3FC; --blue-border:#B8D4F5;
+  --navy:#0D1B2A; --navy-mid:#16283D;
+  --teal:#00897B; --teal-soft:#E6F4F1;
+  --amber:#D97706; --amber-soft:#FEF3C7;
+  --red:#C81E1E; --red-soft:#FEE2E2;
+  --slate:#64748B; --slate-soft:#F1F5F9;
   --mono:ui-monospace,'Cascadia Code',SFMono-Regular,Consolas,monospace;
   --head:'Bricolage Grotesque','Segoe UI','Helvetica Neue',sans-serif;
   --body:'Inter',-apple-system,'Segoe UI','Helvetica Neue',sans-serif;
+  --r:12px;
 }
 @media (prefers-color-scheme:dark){
   :root{
-    --bg:#14171C; --panel:#1B1F26; --panel2:#232830; --line:#333A44;
-    --text:#ECEDEF; --dim:#AEB6BF; --faint:#7E8792;
-    --accent:#EFA45E; --accent-raw:#EFA45E; --accent-light:#3A2A1A;
-    --run:#5CC97A; --warn:#E0B44A; --dead:#F1857D; --plan:#7E8792; --link:#EFA45E;
+    --bg:#0B121B; --panel:#121D2B; --panel2:#182638; --line:#243447;
+    --text:#F1F5F9; --dim:#A3B3C6; --faint:#7C8EA3;
+    --blue:#5CA9FF; --blue-soft:#132A45; --blue-border:#244B78;
+    --navy:#080E16; --navy-mid:#101B29;
+    --teal:#2DD4BF; --teal-soft:#0F2E2B;
+    --amber:#FBBF24; --amber-soft:#33250B;
+    --red:#F87171; --red-soft:#381616;
+    --slate:#94A3B8; --slate-soft:#1A2433;
   }
 }
+
 *,*::before,*::after{box-sizing:border-box}
-body{
-  margin:0;background:var(--bg);color:var(--text);
-  font:15px/1.6 var(--body);
-}
-.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
-h1{font-family:var(--head);font-weight:700;font-size:clamp(1.9rem,3.4vw,2.6rem);
-   margin:0 0 8px;letter-spacing:-.02em;line-height:1.1}
-h2{font-family:var(--head);font-size:.8rem;text-transform:uppercase;letter-spacing:.12em;
-   color:var(--dim);margin:0 0 12px;font-weight:600}
-h3{font-family:var(--head);font-size:.97rem;margin:0 0 2px;font-weight:600}
-p{margin:0 0 10px}
-code,.mono{font-family:var(--mono);font-size:.84em}
-a{color:var(--link)}
-.symphonica-wordmark{font-style:italic;letter-spacing:.025em}
-.symphonica-subtitle{display:block;margin-top:2px;font-size:.74rem;font-weight:500;color:var(--dim)}
-.symphonica-note{margin-top:10px;padding:10px 12px;border-top:1px solid var(--line);background:var(--panel2);font-size:.76rem;color:var(--dim);line-height:1.5}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.65 var(--body);-webkit-font-smoothing:antialiased}
+a{color:var(--blue);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+code,.mono{font-family:var(--mono);font-size:.83em}
+.wrap{max-width:1160px;margin:0 auto;padding:0 22px}
 
-/* ---- branded masthead: dark, like the case-study hero ---- */
-header{background:var(--ink);color:#F2F3F5;padding:26px 0 30px;border-bottom:3px solid var(--accent)}
-.brandbar{display:flex;align-items:center;gap:11px;margin-bottom:20px}
-.brandbar svg{width:34px;height:35px;color:var(--accent-raw);flex-shrink:0}
-.brandbar b{font-family:var(--head);font-size:1.02rem;font-weight:700;letter-spacing:.01em;white-space:nowrap}
-.brandbar span{font-size:.8rem;color:#9AA3AD;border-left:1px solid #39414B;padding-left:11px;margin-left:2px}
-header h1{color:#fff}
-.sub{color:#B9C0C8;font-size:1.02rem;margin:0;max-width:62ch}
-.stamp{font-family:var(--mono);font-size:.76rem;color:#88919B;margin-top:14px}
-.backlink{
-  display:inline-flex;align-items:center;gap:7px;margin-top:18px;
-  font-size:.85rem;color:#C9D0D7;text-decoration:none;
-  border:1px solid #39414B;border-radius:7px;padding:7px 13px;
+/* Top navigation */
+.topbar{
+  background:var(--navy);border-bottom:1px solid rgba(255,255,255,.08);
+  position:sticky;top:0;z-index:20;backdrop-filter:blur(8px);
 }
-.backlink:hover{background:#232930;color:#fff}
-
-
-
-/* ---------- legend ---------- */
-/* Was four unlabelled words with 9px dots — read as floating text, not a key.
-   Now an explicit titled key with larger dots and a container. */
-.legend{
-  display:flex;gap:10px 22px;flex-wrap:wrap;align-items:center;
-  margin:20px 0 26px;padding:13px 18px;
-  background:var(--panel);border:1px solid var(--line);border-radius:10px;
-  font-size:.85rem;color:var(--text)
+.topbar-inner{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  min-height:58px;flex-wrap:wrap;padding:8px 0;
 }
-.legend-label{
-  font-family:var(--head);font-size:.72rem;font-weight:700;text-transform:uppercase;
-  letter-spacing:.12em;color:var(--dim);margin-right:4px
+.brand{display:inline-flex;align-items:center;gap:10px;color:#FFFFFF;text-decoration:none;font-family:var(--head);font-weight:700;font-size:.98rem}
+.brand svg{width:28px;height:28px;color:#5CA9FF;flex-shrink:0}
+.navlinks{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.navlinks a{
+  color:#CBD5E1;text-decoration:none;font-size:.84rem;font-weight:500;
+  padding:6px 12px;border-radius:8px;border:1px solid transparent;
 }
-.legend span{display:inline-flex;align-items:center;gap:8px}
-.dot{width:12px;height:12px;border-radius:50%;flex:0 0 12px;
-     box-shadow:0 0 0 3px color-mix(in srgb, currentColor 12%, transparent)}
-.d-run{background:var(--run)} .d-warn{background:var(--warn)}
-.d-dead{background:var(--dead)} .d-plan{background:var(--plan)}
+.navlinks a:hover{color:#FFFFFF;background:rgba(255,255,255,.08)}
+.navlinks a[aria-current="page"]{
+  color:#FFFFFF;background:rgba(0,102,204,.28);border-color:rgba(92,169,255,.45);
+}
 
-/* ---------- flow strip ---------- */
-.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:6px 0 30px}
-.flow div{
-  background:var(--panel);border:1px solid var(--line);border-radius:8px;
-  padding:12px 14px;position:relative
+/* Hero */
+header.hero{
+  background:linear-gradient(160deg,var(--navy) 0%,var(--navy-mid) 100%);
+  color:#F8FAFC;padding:40px 0 36px;border-bottom:3px solid var(--blue);
 }
-.flow div b{display:block;font-size:.9rem;margin-bottom:2px}
-.flow div span{font-size:.79rem;color:var(--dim);line-height:1.4;display:block}
-.flow div::after{
-  content:'→';position:absolute;right:-11px;top:50%;transform:translateY(-50%);
-  color:var(--faint);font-size:14px;z-index:1
+.tagline{font-size:.82rem;letter-spacing:.03em;color:#94A3B8;margin-bottom:12px}
+.tagline strong{color:#5CA9FF;font-weight:700}
+header.hero h1{
+  font-family:var(--head);font-weight:700;font-size:clamp(1.9rem,3.4vw,2.65rem);
+  line-height:1.12;letter-spacing:-.02em;margin:0 0 12px;color:#FFFFFF;
 }
-.flow div:last-child::after{content:''}
-@media(max-width:700px){ .flow div::after{content:'↓';right:50%;top:auto;bottom:-13px;transform:translateX(50%)} }
+.hero-lead{font-size:1.03rem;color:#CBD5E1;max-width:68ch;margin:0 0 18px;line-height:1.65}
+.hero-meta{
+  display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;
+  font-size:.82rem;color:#94A3B8;padding-top:14px;border-top:1px solid rgba(255,255,255,.1);
+}
+.hero-pill{
+  display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:#E2E8F0;font-family:var(--mono);font-size:.76rem;
+}
 
-/* ---------- zones ---------- */
-.zones{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:16px;margin-bottom:16px}
-.zone{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px 6px}
-.zone.wide{grid-column:1/-1}
-
-.node{
-  display:grid;grid-template-columns:12px 1fr;gap:10px;
-  padding:9px 0;border-top:1px solid var(--line)
+/* Sections */
+main{padding:32px 0 24px}
+section{margin-bottom:36px}
+.sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+h2{
+  font-family:var(--head);font-size:.82rem;text-transform:uppercase;letter-spacing:.11em;
+  color:var(--blue);margin:0;font-weight:700;
 }
-.zone .node:first-of-type{border-top:none}
-.node .dot{margin-top:6px}
-.node .meta{font-size:.8rem;color:var(--dim);line-height:1.45}
-.node .tag{
-  font-family:var(--mono);font-size:.72rem;color:var(--faint);
-  background:var(--panel2);border:1px solid var(--line);border-radius:4px;
-  padding:1px 6px;margin-left:6px;white-space:nowrap;display:inline-block
-}
-.node.bad h3{color:var(--dead)}
-.node.warn h3{color:var(--warn)}
+.sec-sub{font-size:.9rem;color:var(--dim);margin:0}
 
-/* ---------- interfaces table ---------- */
-.io{width:100%;border-collapse:collapse;font-size:.85rem}
+/* Signal flow */
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:12px}
+.flow-card{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
+  padding:16px;position:relative;display:flex;flex-direction:column;gap:6px;
+}
+.flow-step{
+  font-family:var(--mono);font-size:.72rem;font-weight:700;color:var(--blue);
+  background:var(--blue-soft);border:1px solid var(--blue-border);
+  display:inline-block;align-self:flex-start;padding:2px 8px;border-radius:999px;
+}
+.flow-card h3{font-family:var(--head);font-size:1rem;margin:2px 0 0;color:var(--text)}
+.flow-card p{font-size:.84rem;color:var(--dim);margin:0;line-height:1.5}
+
+/* Operator callout */
+.callout{
+  background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--blue);
+  border-radius:var(--r);padding:18px 22px;margin-bottom:24px;
+}
+.callout h3{font-family:var(--head);font-size:1.02rem;margin:0 0 8px;color:var(--text)}
+.callout p{font-size:.9rem;color:var(--dim);margin:0 0 10px}
+.callout ul{margin:0;padding-left:18px;display:grid;gap:6px;font-size:.88rem;color:var(--text)}
+
+/* Filter bar + Legend */
+.controls{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
+  padding:12px 16px;margin-bottom:18px;
+}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.filter-btn{
+  appearance:none;background:var(--panel2);color:var(--text);border:1px solid var(--line);
+  border-radius:999px;padding:6px 13px;font-size:.82rem;font-weight:600;cursor:pointer;
+  display:inline-flex;align-items:center;gap:7px;transition:background .15s,border-color .15s;
+}
+.filter-btn:hover{border-color:var(--blue)}
+.filter-btn[aria-pressed="true"]{background:var(--blue);color:#FFFFFF;border-color:var(--blue)}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex-shrink:0}
+.d-run{background:var(--teal)}
+.d-trial{background:var(--amber)}
+.d-plan{background:var(--slate)}
+
+/* Component zones */
+.zones{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:16px}
+.zone{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px}
+.zone-title{
+  font-family:var(--head);font-size:.92rem;font-weight:700;color:var(--text);
+  margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid var(--line);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.zone-count{font-family:var(--mono);font-size:.75rem;color:var(--faint);font-weight:500}
+.node{padding:11px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr;gap:4px}
+.node:first-of-type{border-top:none;padding-top:4px}
+.node:last-of-type{padding-bottom:2px}
+.node.hidden{display:none}
+.node-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.node h3{font-family:var(--head);font-size:.95rem;margin:0;color:var(--text)}
+.badge{
+  font-family:var(--mono);font-size:.71rem;font-weight:600;padding:2px 8px;border-radius:999px;
+  white-space:nowrap;
+}
+.b-run{background:var(--teal-soft);color:var(--teal)}
+.b-trial{background:var(--amber-soft);color:var(--amber)}
+.b-plan{background:var(--slate-soft);color:var(--slate)}
+.node .meta{font-size:.84rem;color:var(--dim);line-height:1.5}
+
+/* Interfaces table */
+.table-wrap{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
+  overflow-x:auto;padding:6px 18px;
+}
+.io{width:100%;border-collapse:collapse;font-size:.86rem}
 .io th{
-  text-align:left;font-weight:600;color:var(--dim);font-size:.75rem;
-  text-transform:uppercase;letter-spacing:.08em;padding:0 12px 8px 0;border-bottom:1px solid var(--line)
+  text-align:left;font-weight:700;color:var(--faint);font-size:.74rem;
+  text-transform:uppercase;letter-spacing:.08em;padding:12px 12px 10px 0;border-bottom:1px solid var(--line);
 }
-.io td{padding:9px 12px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}
-.io td:first-child,.io td:nth-child(2){font-family:var(--mono);font-size:.8rem;white-space:nowrap}
+.io td{padding:11px 12px 11px 0;border-bottom:1px solid var(--line);vertical-align:top;color:var(--dim)}
+.io td:first-child,.io td:nth-child(2){font-weight:600;color:var(--text);white-space:nowrap}
+.io td:nth-child(3){font-family:var(--mono);font-size:.8rem;color:var(--blue);white-space:nowrap}
 .io tr:last-child td{border-bottom:none}
-.arrow{color:var(--faint);padding:0 4px}
-.wrapscroll{overflow-x:auto}
 
-.note{
-  border-left:3px solid var(--warn);background:var(--panel);
-  padding:12px 16px;margin:0 0 16px;font-size:.87rem;border-radius:0 8px 8px 0
+/* Footer */
+footer{
+  border-top:1px solid var(--line);margin-top:20px;padding:20px 0 44px;
+  font-size:.82rem;color:var(--faint);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
 }
-.note b{color:var(--warn)}
-footer{border-top:1px solid var(--line);margin-top:28px;padding:18px 0 44px;
-  font-size:.8rem;color:var(--faint)}
-section{margin-bottom:30px}
 </style>
 </head>
 <body>
 
-<header>
-<div class="wrap">
-  <div class="brandbar">
-    <!-- Master mark, exact geometry from
-         assets/logos/two-birds/two-birds-white-on-transparent.svg.
-         Fraternal, not identical: top points EAST, bottom points WEST, with
-         four identity circles (both tips, plus the upper open arm on top and
-         the lower open arm on the bottom). An earlier version here had both
-         chevrons facing the same way with two circles — that was wrong. -->
-    <svg viewBox="150 140 730 750" aria-hidden="true">
-      <polyline points="210,195 550,335 210,475" fill="none" stroke="currentColor" stroke-width="52" stroke-linecap="round" stroke-linejoin="round"/>
-      <circle cx="550" cy="335" r="34" fill="currentColor"/>
-      <circle cx="210" cy="195" r="34" fill="currentColor"/>
-      <polyline points="814,549 474,689 814,829" fill="none" stroke="currentColor" stroke-width="52" stroke-linecap="round" stroke-linejoin="round"/>
-      <circle cx="474" cy="689" r="34" fill="currentColor"/>
-      <circle cx="814" cy="829" r="34" fill="currentColor"/>
-    </svg>
-    <b>Two Birds Innovation</b>
-    <span>System architecture</span>
+<nav class="topbar" aria-label="HAL Stack navigation">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="hal.html">
+      <svg viewBox="150 140 730 750" aria-hidden="true">
+        <polyline points="210,195 550,335 210,475" fill="none" stroke="currentColor" stroke-width="52" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="550" cy="335" r="34" fill="currentColor"/>
+        <circle cx="210" cy="195" r="34" fill="currentColor"/>
+        <polyline points="814,549 474,689 814,829" fill="none" stroke="currentColor" stroke-width="52" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="474" cy="689" r="34" fill="currentColor"/>
+        <circle cx="814" cy="829" r="34" fill="currentColor"/>
+      </svg>
+      <span>Two Birds Innovation</span>
+    </a>
+    <div class="navlinks">
+      <a href="hal.html">Technical Stack</a>
+      <a href="hal-business.html">Business View</a>
+      <a href="architecture.html" aria-current="page">Architecture</a>
+      <a href="stack.html">Stack 101</a>
+    </div>
   </div>
-  <h1>What runs, and what talks to what.</h1>
-  <p class="sub">The working map of the stack behind the products. One operator, four machines, no team.</p>
-  <p class="stamp">Manually updated, last touched 2026-10-03. On 2026-09-28 each status below was checked against the task scheduler, logs, ports and repository. On 2026-10-03 only these were re-checked: the m73 fleet rows, the intake and transcribe task results, the Kokoro port and the ADR count; every other row still reflects 2026-09-28. This is a dated snapshot, not an automatically refreshed status feed.</p>
-  <a class="backlink" href="v2-lab/hal.html">&larr; Back to the case study</a>
-</div></header>
+</nav>
 
-<div class="wrap">
-
-  <div class="legend">
-    <span class="legend-label">Status key</span>
-    <span><i class="dot d-run"></i> running, verified</span>
-    <span><i class="dot d-warn"></i> running, degraded</span>
-    <span><i class="dot d-dead"></i> not running</span>
-    <span><i class="dot d-plan"></i> planned / not built</span>
+<header class="hero">
+  <div class="wrap">
+    <div class="tagline">Service. Innovation. <strong>Simplified.</strong></div>
+    <h1>System Architecture: How the Stack Fits Together</h1>
+    <p class="hero-lead">
+      Two Birds Innovation builds software and operations tooling with one human operator and a coordinated set of AI engines.
+      This page maps the actual plumbing behind the products: how an idea or voice note is captured, routed to the right engine,
+      run safely in an isolated copy of the code, verified before anything ships, and published as static files.
+    </p>
+    <div class="hero-meta">
+      <span class="hero-pill">Reviewed: 2026-12-04</span>
+      <span class="hero-pill">Decision records: <span data-claim="adr-count" data-src="hal-stack/architecture/decisions/ADR-*.md file count" data-v="2" data-c="3" data-verified="2026-12-04">90</span></span>
+      <span class="hero-pill">Engines: <span data-claim="engine-count" data-src="hal-stack/orchestration/overnight-loop.py ENGINE_ORDER" data-v="2" data-c="3" data-verified="2026-12-04">4</span></span>
+      <span class="hero-pill">2026 commits: <span data-claim="commit-count" data-src="github:twobirds-kramerica default-branch commits since 2026-01-01" data-v="2" data-c="3" data-verified="2026-12-04">8,379</span></span>
+    </div>
   </div>
+</header>
 
-  <!-- ============ SIGNAL FLOW ============ -->
-  <section>
-    <h2>Signal flow</h2>
+<main class="wrap">
+
+  <section aria-labelledby="flow-heading">
+    <div class="sec-head">
+      <h2 id="flow-heading">1. End-to-End Signal Flow</h2>
+      <p class="sec-sub">Every task moves through five stages, with files on disk as the handoff between each step.</p>
+    </div>
     <div class="flow">
-      <div><b>Capture</b><span>Voice, phone, inbox, browser. Input arrives asynchronously and is never trusted to be complete.</span></div>
-      <div><b>Queue</b><span>Everything lands as a durable row or file first. Nothing is processed in the same breath it is received.</span></div>
-      <div><b>Orchestrate: <span class="symphonica-wordmark">Symphonica</span></b><span class="symphonica-subtitle">(Thin Dispatcher & Multi-Harness Orchestrator)</span><span>Interactive Claude Code acts as a thin front-desk dispatcher (max 3 lookups, 1 write per request). Heavy multi-file coding and deep research offload automatically into headless background workers (Codex and Antigravity) in isolated scratch clones under ADR-0067.</span></div>
-      <div><b>Verify</b><span>Gates run before anything is called done. A failed gate blocks the claim, not just the log.</span></div>
-      <div><b>Publish</b><span>Static output to Pages. Git is the transport; there is no deploy server.</span></div>
+      <article class="flow-card">
+        <span class="flow-step">Step 1 · Capture</span>
+        <h3>Voice, Phone &amp; Inbox</h3>
+        <p>Ideas arrive via local Ctrl+Space dictation, Telegram voice notes, or forwarded links. Audio stays on the machine and is written as plain text first.</p>
+      </article>
+      <article class="flow-card">
+        <span class="flow-step">Step 2 · Queue</span>
+        <h3>Durable Task Files</h3>
+        <p>Every request lands as a structured queue entry in Git or Notion before any execution starts. Nothing is processed in the same breath it is received.</p>
+      </article>
+      <article class="flow-card">
+        <span class="flow-step">Step 3 · Route &amp; Run</span>
+        <h3>Multi-Engine Orchestration</h3>
+        <p>An OS timer wakes the orchestrator (Symphonica), checks weekly usage caps and preflight gates, and runs heavy work inside an isolated throwaway copy of the repo.</p>
+      </article>
+      <article class="flow-card">
+        <span class="flow-step">Step 4 · Verify</span>
+        <h3>Specialist &amp; Live Checks</h3>
+        <p>Path-based specialist checklists, secret scans, and Playwright live-URL tests must pass before any change lands back on the main branch.</p>
+      </article>
+      <article class="flow-card">
+        <span class="flow-step">Step 5 · Publish</span>
+        <h3>Static Delivery</h3>
+        <p>Products ship as static HTML, CSS, and JS on GitHub Pages or Cloudflare Pages. Git is the transport; there is no application server to maintain.</p>
+      </article>
     </div>
   </section>
 
-  <!-- ============ ZONES ============ -->
-  <section>
-    <h2>Components</h2>
-    <p style="opacity:.65;font-size:.9em;margin-top:-8px">Manually updated, last verified 2026-09-28 (partial re-check 2026-10-03, see the note at the top). Not a live feed.</p>
+  <div class="callout">
+    <h3>Why This Architecture Avoids Desktop Tab Sprawl</h3>
+    <p>Most AI setups rely on dozens of open chat windows and manual copy-pasting. This system separates direction from execution:</p>
+    <ul>
+      <li><strong>OS-owned background runs:</strong> Native Linux (<code>systemd</code>) and Windows (Task Scheduler) timers run unattended work across machines, surviving closed terminals and laptop reboots.</li>
+      <li><strong>Isolated throwaway clones (ADR-0067):</strong> Background engines edit physically separate clones, never your active working tree. Failed runs are discarded cleanly.</li>
+      <li><strong>Subscription-first capacity routing:</strong> Work paces weekly allowances across four engines (Claude Code, Codex, OpenCode, Antigravity) with pay-per-use API fallbacks turned off.</li>
+      <li><strong>Deterministic guardrails:</strong> Unattended jobs cannot touch undeclared paths, send emails, or delete data without explicit human authorization.</li>
+    </ul>
+  </div>
+
+  <section aria-labelledby="components-heading">
+    <div class="sec-head">
+      <h2 id="components-heading">2. System Components</h2>
+      <p class="sec-sub">Filter by current state across capture, orchestration, reliability, data, and delivery.</p>
+    </div>
+
+    <div class="controls" role="region" aria-label="Component status filter">
+      <div class="filters">
+        <button class="filter-btn" type="button" data-filter="all" aria-pressed="true">All components</button>
+        <button class="filter-btn" type="button" data-filter="run" aria-pressed="false"><i class="dot d-run" aria-hidden="true"></i> Live / Running</button>
+        <button class="filter-btn" type="button" data-filter="trial" aria-pressed="false"><i class="dot d-trial" aria-hidden="true"></i> In Trial / Partial</button>
+        <button class="filter-btn" type="button" data-filter="plan" aria-pressed="false"><i class="dot d-plan" aria-hidden="true"></i> In Build / Paused</button>
+      </div>
+    </div>
+
     <div class="zones">
-
-      <!-- CAPTURE -->
-      <div class="zone">
-        <h2 style="margin-bottom:8px">Capture</h2>
-
-        <div class="node"><i class="dot d-run"></i><div>
-          <h3>Voice input <span class="tag">local</span></h3>
-          <div class="meta">Dictation into the CLI. Primary interface — most work starts spoken, not typed.</div>
-        </div></div>
-
-        <div class="node bad"><i class="dot d-dead"></i><div>
-          <h3>Kokoro TTS <span class="tag">:8880</span></h3>
-          <div class="meta">Local speech synthesis. Not running: nothing is listening on port 8880 on the primary host (checked live 2026-09-28). The designated always-on host was not rechecked this pass.</div>
-        </div></div>
-
-        <div class="node warn"><i class="dot d-warn"></i><div>
-          <h3>Magpie <span class="tag">telegram</span></h3>
-          <div class="meta">Idea intake from phone. Both intake channels (Telegram and Gmail) reported status ok in the 15:10 run on 2026-09-28, with nothing to process. On 2026-09-28 the scheduler's last result for the task showed a refused start (RI-052); on 2026-10-03 its last run (02:10) returned result 0. RI-052 stays open until the cause is confirmed.</div>
-        </div></div>
-
-        <div class="node warn"><i class="dot d-warn"></i><div>
-          <h3>Perch <span class="tag">capture</span></h3>
-          <div class="meta">Raw video capture with local transcription. The transcribe job is now registered and its watcher logged "no pending captures" at 15:05 on 2026-09-28. On 2026-09-28 its last scheduler result was a refused start (RI-052); on 2026-10-03 its last run (02:05) returned result 0. RI-052 stays open until the cause is confirmed.</div>
-        </div></div>
-      </div>
-
-      <!-- ORCHESTRATION -->
-      <div class="zone">
-        <h2 style="margin-bottom:8px">Orchestration & Autonomous Execution</h2>
-        <div class="meta" style="margin-bottom:16px;background:rgba(45,212,191,.06);border:1px solid rgba(45,212,191,.2);border-radius:8px;padding:12px 14px;font-size:.84rem;line-height:1.65;color:var(--text);">
-          <strong style="color:var(--teal);display:block;margin-bottom:4px;text-transform:uppercase;font-family:var(--mono);font-size:.74rem;letter-spacing:.05em;">The Sovereign Autonomous Fleet vs. Desktop GUI Sprawl</strong>
-          Most agent setups rely on multi-tab desktop GUIs (like Orca) that require active open windows, manually clicked panes, and shared git worktrees that risk repository corruption. HAL Stack operates on four fundamental differentiators:
-          <ul style="margin:8px 0 4px 18px;display:flex;flex-direction:column;gap:4px;">
-            <li><strong>Headless & OS-Owned:</strong> Runs on native operating-system timers (Windows Task Scheduler / systemd). Survives closed terminals, closed laptop lids, and machine reboots.</li>
-            <li><strong>Severed Sandbox Isolation (ADR-0067):</strong> Uses disposable clones with physically separate git object stores instead of shared worktrees. If a background agent fails, the clone is discarded with zero risk to the primary codebase.</li>
-            <li><strong>Multi-Model Cost Routing:</strong> Paces weekly allowances across four engines, offloading heavy execution and research to Google AI Pro ($0 marginal spend) and Codex to preserve interactive bandwidth.</li>
-            <li><strong>Rigid Governance Fences:</strong> Unattended runs cannot touch undeclared paths, cannot email or delete data, and must pass secret scans and Playwright tests before landing.</li>
-          </ul>
+      <div class="zone" data-zone>
+        <div class="zone-title"><span>Capture &amp; Content</span><span class="zone-count">4 components</span></div>
+        <div class="node" data-status="run">
+          <div class="node-head"><h3>Local Voice Dictation</h3><span class="badge b-run">Live</span></div>
+          <div class="meta">Ctrl+Space local speech-to-text (Whisper) with live preview across coding tools. Audio never leaves the machine.</div>
         </div>
-
-        <div class="node"><i class="dot d-run"></i><div>
-          <h3>Claude Code <span class="tag">Thin Dispatcher</span></h3>
-          <div class="meta">The interactive front desk where Aaron directs work. Operates under a mechanical ceiling (Locked Constraint #22: maximum 3 lookups and 1 write per turn) to prevent context choke and preserve weekly rate limits. Tasks exceeding this budget are automatically delegated to headless background workers.</div>
-        </div></div>
-
-        <div class="node"><i class="dot d-run"></i><div>
-          <h3><span class="symphonica-wordmark">Symphonica</span> <span class="tag">Active</span><span class="symphonica-subtitle">(Multi-Harness Build Orchestrator)</span></h3>
-          <div class="meta">Routes coding and research across Claude Code, Codex, and Antigravity (Gemini 3.8) by capacity and cost. Heavy unattended work runs at $0 marginal spend across existing subscriptions. Employs the FirstMate delegation pattern with ADR-0067 disposable clone containment.</div>
-        </div></div>
-
-        <div class="node"><i class="dot d-run"></i><div>
-          <h3>Model routing</h3>
-          <div class="meta">The orchestrating model decides; cheaper or included models execute work whose shape is already determined; the tier is chosen per unit of work, not per session. Heavy or autonomous execution is kept off the primary Claude account to protect Aaron's interactive bandwidth.</div>
-        </div></div>
-
-        <div class="node"><i class="dot d-run"></i><div>
-          <h3>Native dynamic workflows <span class="tag">decided 2026-09-21</span></h3>
-          <div class="meta">Chosen on 2026-09-21 as the primary single-harness orchestrator after a written review of Orca, Hermes Agent, Omarchy, Goose and Ruflo, none of which cleared the stack's locked constraints.</div>
-        </div></div>
-
-        <div class="node"><i class="dot d-run"></i><div>
-          <h3>Codex headless dispatch <span class="tag">ChatGPT seat</span></h3>
-          <div class="meta">Runs heavy code sprints on a separate ChatGPT-authenticated engine (gpt-6-astra) inside a disposable clone under ADR-0067, so a bad run cannot touch the live repository. Proven end to end at $0 marginal spend.</div>
-        </div></div>
-
-        <div class="node"><i class="dot d-run"></i><div>
-          <h3>Antigravity / Gemini <span class="tag">Google AI Pro</span></h3>
-          <div class="meta">Primary deep research engine running Gemini 3.8 Flash High (1M context) via Aaron's Google AI Pro subscription quota (1,500 req/day included, $0 marginal spend under ADR-0082 / ADR-0088). Enforces a 3-primary-source mechanical depth gate.</div>
-        </div></div>
-
-        <div class="node warn"><i class="dot d-warn"></i><div>
-          <h3>OpenCode Go <span class="tag">browser route</span></h3>
-          <div class="meta">Multi-model subscription route on m73, authorised for browser-driving tasks with persistent authenticated profile and offline severed clone execution (ADR-0089).</div>
-        </div></div>
-
-        <div class="node"><i class="dot d-run"></i><div>
-          <h3>Agent browser <span class="tag">hidden, persistent profile</span></h3>
-          <div class="meta">A dedicated, already-signed-in Chrome profile kept alive by a scheduled task, so automation can drive real sites without spending model tokens on a visible browser. Running 2026-09-28; its window is parked off-screen.</div>
-        </div></div>
-
-        <div class="node"><i class="dot d-run"></i><div>
-          <h3>Direct Drive upload <span class="tag">since 2026-09-27</span></h3>
-          <div class="meta">Files go to Google Drive straight from disk with the existing OAuth tokens, not through a model's context. Replaces a base64 route that was slow and costly.</div>
-        </div></div>
-
-        <div class="node bad"><i class="dot d-dead"></i><div>
-          <h3>NotebookLM link <span class="tag">MCP</span></h3>
-          <div class="meta">Not connected. The login-detection fault after Google's rebrand to notebook.google.com was traced to the upstream tool and swapped for a patched fork on 2026-09-28; the server still timed out on connect in the session that followed (RI-050).</div>
-        </div></div>
-
-        <div class="node"><i class="dot d-run"></i><div>
-          <h3>Sprint queue <span class="tag">markdown</span></h3>
-          <div class="meta">A flat file is the work queue. An instruction that is not a queue entry does not execute, which is a failure mode this stack has hit repeatedly.</div>
-        </div></div>
-
-        <div class="node"><i class="dot d-run"></i><div>
-          <h3>Subagents</h3>
-          <div class="meta">Scoped roles for review, briefing, and job tailoring. Dispatched with a durability clause so partial work survives a session cap.</div>
-        </div></div>
-
-        <div class="node"><i class="dot d-run"></i><div>
-          <h3>Fleet resource guard <span class="tag">m73</span></h3>
-          <div class="meta">Out-of-memory prevention daemon on the Linux box, live-fire tested 2026-08-23 (terminated a deliberate 4.3GB test allocation; journald evidence recorded). Windows-side rollout is staged, not yet installed.</div>
-        </div></div>
+        <div class="node" data-status="run">
+          <div class="node-head"><h3>Content Intelligence (Scribe)</h3><span class="badge b-run">Running · Alpha</span></div>
+          <div class="meta">Polls Telegram voice notes and forwarded links, transcribes locally, scores relevance against active priorities, and files structured notes.</div>
+        </div>
+        <div class="node" data-status="plan">
+          <div class="node-head"><h3>LOON Video Engine</h3><span class="badge b-plan">In Build</span></div>
+          <div class="meta">Structured script-to-video pipeline (story spec, spend ceiling, Canadian English voiceover, MP4 assembly). Sample renders built; polish sprints open.</div>
+        </div>
+        <div class="node" data-status="plan">
+          <div class="node-head"><h3>Project Harrier (Mobile Agent)</h3><span class="badge b-plan">Alpha · Paused</span></div>
+          <div class="meta">Turns phone voice notes into calendar invites, Google Docs, or Notion pages using local transcription. Voicemail triage remains paused.</div>
+        </div>
       </div>
 
-      <!-- SCHEDULED WORK -->
-      <div class="zone">
-        <h2 style="margin-bottom:8px">Scheduled work</h2>
-
-        <div class="node"><i class="dot d-run"></i><div>
-          <h3>Overnight build <span class="tag">daily 02:00</span></h3>
-          <div class="meta">Lighthouse, health checks, freshness. Ran 2026-09-28 at 02:00 with task result 0 and a build-complete commit at 02:07. The August task-terminated pattern has not recurred.</div>
-        </div></div>
-
-        <div class="node"><i class="dot d-run"></i><div>
-          <h3>Talon <span class="tag">daily 06:00</span></h3>
-          <div class="meta">Job scan, scoring, and archive of full postings. Daily scan committed 2026-09-28; the scheduled task ran clean (result 0) the same afternoon. Writes a tracked health record every run.</div>
-        </div></div>
-
-        <div class="node warn"><i class="dot d-warn"></i><div>
-          <h3>Cloud agents <span class="tag">gh actions</span></h3>
-          <div class="meta">Scheduled cloud runs failed for five days in August on a missing credential, fixed 10 Aug. Not verifiable today: the CLI could not read the run list, and the health check flags its own alarm record as 9 days old, so its "ok" cannot be trusted.</div>
-        </div></div>
-
-        <div class="node warn"><i class="dot d-warn"></i><div>
-          <h3>Heartbeat registry</h3>
-          <div class="meta">Built since the last update, and only partly working. A capability registry and heartbeat files now exist; the 2026-09-28 health check reports 10 of 24 heartbeat-checked capabilities unprovable or dead. Absence of a heartbeat should alarm; for those ten it does not yet.</div>
-        </div></div>
+      <div class="zone" data-zone>
+        <div class="zone-title"><span>Orchestration &amp; Engines</span><span class="zone-count">6 components</span></div>
+        <div class="node" data-status="run">
+          <div class="node-head"><h3>Multi-Harness Orchestrator (Symphonica)</h3><span class="badge b-run">Live</span></div>
+          <div class="meta">Routes queued sprints across engines by live capacity and weekly caps, with single-command dispatch and fail-closed preflight checks.</div>
+        </div>
+        <div class="node" data-status="run">
+          <div class="node-head"><h3>Claude Code (Dispatcher)</h3><span class="badge b-run">Live</span></div>
+          <div class="meta">Interactive front desk for shaping tasks, judgment calls, and dispatching multi-file coding or research to background engines.</div>
+        </div>
+        <div class="node" data-status="run">
+          <div class="node-head"><h3>Codex &amp; OpenCode</h3><span class="badge b-run">Live</span></div>
+          <div class="meta">Codex runs headless code sprints in disposable clones; OpenCode handles browser-lane tasks and open models via OmniRoute.</div>
+        </div>
+        <div class="node" data-status="run">
+          <div class="node-head"><h3>Antigravity / Gemini</h3><span class="badge b-run">Live</span></div>
+          <div class="meta">IDE and CLI print-mode research on the Google AI Pro plan, with pay-per-use API fallbacks disabled.</div>
+        </div>
+        <div class="node" data-status="trial">
+          <div class="node-head"><h3>Unified Operator Cockpit</h3><span class="badge b-trial">v1 Live · Linux</span></div>
+          <div class="meta">Multi-tab workstation bar with colour-coded working/done/needs-you states and portable laptop failover. Windows WezTerm parity is pending.</div>
+        </div>
+        <div class="node" data-status="trial">
+          <div class="node-head"><h3>Hermes &amp; Orca Sandbox Trials</h3><span class="badge b-trial">Isolated Trial</span></div>
+          <div class="meta">Evaluated in an offline Windows Sandbox on the HP 6200. Orca was declined as primary orchestrator; Hermes stays scoped to offline testing.</div>
+        </div>
       </div>
 
-      <!-- DATA SPINE -->
-      <div class="zone">
-        <h2 style="margin-bottom:8px">Data spine</h2>
-
-        <div class="node"><i class="dot d-run"></i><div>
-          <h3>Git markdown <span class="tag">source of truth</span></h3>
-          <div class="meta">Session state, sprint queue, job pipeline, incident ledger, decision records. Plain files, versioned, greppable, no database to lose.</div>
-        </div></div>
-
-        <div class="node"><i class="dot d-run"></i><div>
-          <h3>Notion <span class="tag">mirrored</span></h3>
-          <div class="meta">Human-facing backlog and idea vault. Read through nightly markdown mirrors so a plan downgrade cannot break reads.</div>
-        </div></div>
-
-        <div class="node"><i class="dot d-run"></i><div>
-          <h3>Decision records</h3>
-          <div class="meta" data-claim="adr-count" data-src="hal-stack/architecture/decisions/ADR-*.md file count" data-v="2" data-c="3" data-verified="2026-10-26">88</div>
-        </div></div>
-
-        <div class="node"><i class="dot d-plan"></i><div>
-          <h3>Cloudflare D1</h3>
-          <div class="meta">First relational store in the stack, for a product that cannot be static. Schema written, not deployed.</div>
-        </div></div>
+      <div class="zone" data-zone>
+        <div class="zone-title"><span>Governance &amp; Reliability</span><span class="zone-count">5 components</span></div>
+        <div class="node" data-status="run">
+          <div class="node-head"><h3>Path-Based Specialist Routing</h3><span class="badge b-run">Live</span></div>
+          <div class="meta">Zero-token local router maps changed file paths to operational specialists (security, QA, cross-surface parity) while keeping strategic boards on-demand.</div>
+        </div>
+        <div class="node" data-status="run">
+          <div class="node-head"><h3>Standing-Answer Check &amp; Action Queue</h3><span class="badge b-run">Live</span></div>
+          <div class="meta">Ask Gate resolves standing questions from history before interrupting; Unlock Queue batches genuine human-only steps into one sitting.</div>
+        </div>
+        <div class="node" data-status="run">
+          <div class="node-head"><h3>Repeat-Correction Rule Ledger</h3><span class="badge b-run">Live</span></div>
+          <div class="meta">Tracks repeated corrections across sessions and promotes patterns into permanent rules so the same mistake is not repeated.</div>
+        </div>
+        <div class="node" data-status="run">
+          <div class="node-head"><h3>Memory &amp; Shutdown Guards</h3><span class="badge b-run">Live</span></div>
+          <div class="meta">8 GiB RAM floor before loop dispatch, Linux <code>earlyoom</code> + zram, and process-group guards so background runs survive terminal restarts.</div>
+        </div>
+        <div class="node" data-status="run">
+          <div class="node-head"><h3>Playwright &amp; Claim Verification</h3><span class="badge b-run">Live</span></div>
+          <div class="meta">Headless browser smoke tests against live URLs, plus automated claim checks and nightly GitHub Actions metric refreshes.</div>
+        </div>
       </div>
 
-      <!-- VERIFICATION -->
-      <div class="zone">
-        <h2 style="margin-bottom:8px">Verification</h2>
-
-        <div class="node"><i class="dot d-run"></i><div>
-          <h3>Session health check</h3>
-          <div class="meta">65 checks at session start (2026-09-28 run), each marked ok, warn or flag. Its own blind spot is documented: it once folded non-critical workflow failures into an OK line, and it read a dead task as a "stale log".</div>
-        </div></div>
-
-        <div class="node"><i class="dot d-run"></i><div>
-          <h3>Live-outcome gate</h3>
-          <div class="meta">Playwright against the live URL. A product sprint cannot be marked done on a green build alone; it needs proof from production.</div>
-        </div></div>
-
-        <div class="node warn"><i class="dot d-warn"></i><div>
-          <h3>Wiring audit</h3>
-          <div class="meta">Checks that credentialed capabilities are actually invoked. Reported 7 orphaned capabilities on 2026-09-28. Its definition of "wired" is a substring match against prose docs, so it can report green on something that never runs.</div>
-        </div></div>
-
-        <div class="node"><i class="dot d-run"></i><div>
-          <h3>Incident ledger</h3>
-          <div class="meta">52 numbered reliability issues with root causes; 40 still open. A nightly check now reads the open items, which closes the gap earlier versions of this page named. An independent review found one recurring shape in a minority of them (7 of 52): a fix at the source that never reached what was built from it.</div>
-        </div></div>
+      <div class="zone" data-zone>
+        <div class="zone-title"><span>Data Spine &amp; Surfaces</span><span class="zone-count">4 components</span></div>
+        <div class="node" data-status="run">
+          <div class="node-head"><h3>Git Markdown &amp; Decision Records</h3><span class="badge b-run">Live</span></div>
+          <div class="meta">Plain markdown files in Git hold session state, sprint queues, and <span data-claim="adr-count" data-src="hal-stack/architecture/decisions/ADR-*.md file count" data-v="2" data-c="3" data-verified="2026-12-04">90</span>+ architectural decision records (ADRs).</div>
+        </div>
+        <div class="node" data-status="run">
+          <div class="node-head"><h3>Notion Backlog Mirror</h3><span class="badge b-run">Live</span></div>
+          <div class="meta">Human-facing backlog and idea vault mirrored to markdown so reads never break on API or plan limits.</div>
+        </div>
+        <div class="node" data-status="run">
+          <div class="node-head"><h3>Static Product Fleet</h3><span class="badge b-run">Live</span></div>
+          <div class="meta">DCC Adults, DCC Kids, Career Coach, Clarity, KevsCasa, and this site ship as static HTML/CSS/JS on GitHub Pages.</div>
+        </div>
+        <div class="node" data-status="trial">
+          <div class="node-head"><h3>Idea-Triage Pipeline (Magpie)</h3><span class="badge b-trial">In Trial</span></div>
+          <div class="meta">Scoring and 9-voice synthesis across a 1,013-idea vault to surface high-leverage builds without manual sorting.</div>
+        </div>
       </div>
-
-      <!-- SURFACES -->
-      <div class="zone">
-        <h2 style="margin-bottom:8px">Surfaces</h2>
-
-        <div class="node"><i class="dot d-run"></i><div>
-          <h3>Command Deck <span class="tag">cf pages</span></h3>
-          <div class="meta">One permanent URL for current state. Regenerated from source each deploy and discards what is stale — a view, never a log.</div>
-        </div></div>
-
-        <div class="node"><i class="dot d-run"></i><div>
-          <h3>Products <span class="tag">static</span></h3>
-          <div class="meta">Accessibility-first training platform, business diagnostic, job-search tooling, civic rental tool. All flat files on Pages.</div>
-        </div></div>
-
-        <div class="node"><i class="dot d-run"></i><div>
-          <h3>Nudge <span class="tag">poc</span></h3>
-          <div class="meta">Single-file client-only app. Reminders written as calendar events because a static host cannot run a schedule.</div>
-        </div></div>
-
-        <div class="node warn"><i class="dot d-warn"></i><div>
-          <h3>Always-on host</h3>
-          <div class="meta">A small Linux box that takes the gateway and the resource guard off the laptop. It exists and answers. Its checkout was reconciled on 2026-10-02 (it had been over a thousand commits behind) and its overnight supervisor timer is now enabled, but the loop is idle, so it is not yet carrying scheduled jobs. It was <span data-claim="fleet-drift-commits" data-src="declared -- hal-stack/reliability/deploy-drift.json, probe 2026-10-02 14:45 (always-on host vs origin/master)" data-v="4" data-c="2" data-verified="2026-10-02">12 commits</span> behind again that afternoon: its GitHub token is invalid, so it drifts until someone replaces it.</div>
-        </div></div>
-      </div>
-
     </div>
   </section>
 
-  <!-- ============ INTERFACES ============ -->
-  <section>
-    <h2>How they talk</h2>
-    <div class="note">
-      <b>One rule holds the whole thing together:</b> every hand-off is a file or a row, never a live call between components.
-      A producer writes and exits. A consumer reads on its own schedule. Nothing waits on anything, so a dead component
-      leaves visible evidence instead of a hung process.
+  <section aria-labelledby="interfaces-heading">
+    <div class="sec-head">
+      <h2 id="interfaces-heading">3. How Components Communicate</h2>
+      <p class="sec-sub">Every handoff is a file or queue row, never a live blocking call between tools.</p>
     </div>
-    <div class="zone wide wrapscroll" style="padding-bottom:16px">
+    <div class="table-wrap">
       <table class="io">
-        <thead><tr><th>From</th><th>To</th><th>Interface</th><th>Why this way</th></tr></thead>
+        <thead>
+          <tr><th>From</th><th>To</th><th>Interface</th><th>Why This Pattern</th></tr>
+        </thead>
         <tbody>
-          <tr><td>Telegram</td><td>Idea vault</td><td>poll → JSONL → API</td>
-              <td>Poll-and-exit, not a long-lived listener. A listener has no home in a run-and-exit scheduler, which is exactly how this one died.</td></tr>
-          <tr><td>Job boards</td><td>Pipeline</td><td>ATS JSON → markdown row</td>
-              <td>Public ATS endpoints read directly, bypassing JS-walled listings. The flat file is authoritative; the dashboard is a render of it.</td></tr>
-          <tr><td>Any job</td><td>Health check</td><td>tracked JSON record</td>
-              <td>Liveness is proven by a timestamp that stops advancing, never inferred from inside the pipeline being checked.</td></tr>
-          <tr><td>Repo</td><td>Command Deck</td><td>build script → static HTML</td>
-              <td>Regenerated per deploy so the page cannot drift from source. A stale render is impossible by construction.</td></tr>
-          <tr><td>Notion</td><td>Agents</td><td>nightly markdown mirror</td>
-              <td>Reads go to the mirror, writes go to the API. Survives plan changes that would otherwise remove bulk-query access.</td></tr>
-          <tr><td>Session</td><td>Next session</td><td>state file + git log</td>
-              <td>No shared memory between sessions or machines. Continuity is a file that every model, on every host, can read cold.</td></tr>
-          <tr><td>Browser</td><td>Form endpoint</td><td>third-party POST</td>
-              <td>Static hosting means no server to receive a form. CORS-safe third parties fill the gap rather than adding a backend.</td></tr>
-          <tr><td>App</td><td>Phone</td><td>calendar file</td>
-              <td>A static host cannot run a schedule or send mail, so the reminder is handed to the device's own calendar to fire.</td></tr>
+          <tr><td>Telegram / Voice</td><td>Idea Vault</td><td>poll &rarr; JSONL &rarr; file</td><td>Poll-and-exit instead of a fragile always-on listener; dead jobs leave clear evidence.</td></tr>
+          <tr><td>Orchestrator</td><td>Background Engine</td><td>disposable clone</td><td>Physically separate Git clone per sprint (ADR-0067); failed runs cannot corrupt main.</td></tr>
+          <tr><td>Changed Files</td><td>Specialist Checklists</td><td>local Python match</td><td>Zero-token path routing emits only relevant QA, security, and brand checklists.</td></tr>
+          <tr><td>GitHub API</td><td>Public Metrics</td><td>nightly Action &rarr; commit</td><td>Refreshes repo, commit, skill, and ADR counts daily without depending on a laptop.</td></tr>
+          <tr><td>Session</td><td>Next Session</td><td>handoff markdown</td><td>No hidden memory lock-in; any engine on any machine can resume cold from disk.</td></tr>
         </tbody>
       </table>
     </div>
   </section>
 
-  <!-- ============ CONSTRAINTS ============ -->
-  <section>
-    <h2>Constraints the design answers to</h2>
-    <div class="zones">
-      <div class="zone">
-        <div class="node"><i class="dot d-run"></i><div><h3>Static by default</h3>
-          <div class="meta">No servers in the critical path. A backend is introduced only with a filed decision record saying why, and scoped to one product.</div></div></div>
-        <div class="node"><i class="dot d-run"></i><div><h3>Sovereign by default</h3>
-          <div class="meta">Local or open-source first. Every paid dependency is named individually rather than assumed, so the exit path stays known.</div></div></div>
-      </div>
-      <div class="zone">
-        <div class="node"><i class="dot d-run"></i><div><h3>One operator</h3>
-          <div class="meta">Anything requiring a human is a bottleneck of one. Work that a script or an agent can do is never queued for a person.</div></div></div>
-        <div class="node"><i class="dot d-run"></i><div><h3>Evidence over assertion</h3>
-          <div class="meta">"It runs automatically" is proven by the scheduler, not the repo. This map was built that way, which is why three components are red.</div></div></div>
-      </div>
-    </div>
-  </section>
-
   <footer>
-    Status reflects a live check of the task scheduler, service ports, public URLs, logs and repository on 2026-09-28.
-    Where a task's last scheduler result is a refusal code that the logs contradict, the row says so rather than picking a colour.
-    Components are marked red where evidence of a run could not be found, not where a problem was assumed.
+    <span>Two Birds Innovation · Ontario, Canada · System Architecture</span>
+    <span><a href="hal.html">Technical Stack</a> · <a href="hal-business.html">Business View</a> · <a href="stack.html">Stack 101</a> · <a href="sitemap.html">Site map</a></span>
   </footer>
 
-</div>
+</main>
+
+<script>
+(function(){
+  const buttons = document.querySelectorAll('.filter-btn');
+  const nodes = document.querySelectorAll('.node[data-status]');
+  const zones = document.querySelectorAll('[data-zone]');
+
+  function applyFilter(filter){
+    buttons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.filter === filter)));
+    nodes.forEach(n => {
+      const show = filter === 'all' || n.dataset.status === filter;
+      n.classList.toggle('hidden', !show);
+    });
+    zones.forEach(z => {
+      const visible = z.querySelectorAll('.node:not(.hidden)').length;
+      const total = z.querySelectorAll('.node').length;
+      const counter = z.querySelector('.zone-count');
+      if (counter) counter.textContent = filter === 'all' ? `${total} components` : `${visible} of ${total} shown`;
+    });
+  }
+
+  buttons.forEach(btn => btn.addEventListener('click', () => applyFilter(btn.dataset.filter)));
+})();
+</script>
 </body>
 </html>

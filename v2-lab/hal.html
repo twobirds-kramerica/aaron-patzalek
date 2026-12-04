@@ -1,947 +1,408 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en-CA">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>The HAL Stack | An Operator's AI System That Ships | Aaron Patzalek</title>
-  <meta name="description" content="How a non-technical operator designed and orchestrated an autonomous AI system that builds, tests, and ships real products overnight. A working case study, not a pitch.">
-  <meta name="robots" content="noindex, nofollow"><!-- LAB BUILD: flip to index,follow at ship time -->
-  <link rel="canonical" href="https://twobirds-kramerica.github.io/aaron-patzalek/v2-lab/hal.html">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2320262E'/%3E%3Cline x1='10' y1='8' x2='22' y2='16' stroke='%23C86B1E' stroke-width='3.8' stroke-linecap='round'/%3E%3Cline x1='22' y1='16' x2='10' y2='24' stroke='%23C86B1E' stroke-width='3.8' stroke-linecap='round'/%3E%3C/svg%3E">
-  <meta property="og:title" content="The HAL Stack | An Operator's AI System That Ships">
-  <meta property="og:description" content="One non-technical operator. An AI system that designs, builds, tests, and ships real products overnight. Every claim on this page is verifiable.">
-  <meta property="og:type" content="website">
-  <meta property="og:locale" content="en_CA">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aaron Patzalek | I Remove Friction From Operations | Two Birds Innovation</title>
+<meta name="description" content="15+ years in operations and service delivery across Staples, Goodwill, and TELUS. Freelance Product Development and Operations Lead at Two Birds Innovation.">
+<link rel="canonical" href="https://twobirds-kramerica.github.io/aaron-patzalek/v2-lab/hal.html">
+<link rel="icon" href="../images/favicon.svg" type="image/svg+xml">
+<style>
+@font-face{
+  font-family:'Bricolage Grotesque';
+  src:url('fonts/bricolage-grotesque/BricolageGrotesque-Variable-latin.woff2') format('woff2');
+  font-weight:200 800;font-style:normal;font-display:swap;
+}
+@font-face{
+  font-family:'Inter';
+  src:url('../fonts/inter/InterVariable.woff2') format('woff2');
+  font-weight:100 900;font-style:normal;font-display:swap;
+}
 
-  <script>
-    // Set theme before first paint: saved preference wins, then OS preference.
-    (function () {
-      var saved = null;
-      try { saved = localStorage.getItem('ap-theme'); } catch (e) {}
-      var dark = saved ? saved === 'dark'
-        : window.matchMedia('(prefers-color-scheme: dark)').matches;
-      if (dark) document.documentElement.setAttribute('data-theme', 'dark');
-    })();
-  </script>
+:root{
+  --bg:#F6F7F9; --surface:#FFFFFF; --surface-alt:#EEF2F6; --line:#DCE2EA;
+  --text:#0D1B2A; --muted:#475569; --faint:#64748B;
+  --navy:#0D1B2A; --navy-2:#162A40;
+  --blue:#0066CC; --blue-hover:#0052A3; --blue-soft:#EBF3FC; --blue-border:#B8D4F5;
+  --teal:#00897B; --teal-soft:#E6F4F1;
+  --head:'Bricolage Grotesque','Segoe UI','Helvetica Neue',sans-serif;
+  --body:'Inter',-apple-system,'Segoe UI','Helvetica Neue',sans-serif;
+  --mono:ui-monospace,'Cascadia Code',SFMono-Regular,Consolas,monospace;
+  --r:14px;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0A111A; --surface:#121D2B; --surface-alt:#182638; --line:#243548;
+    --text:#F1F5F9; --muted:#A5B4C7; --faint:#7C8EA3;
+    --navy:#070D14; --navy-2:#101C2B;
+    --blue:#5CA9FF; --blue-hover:#7BBCFF; --blue-soft:#132A45; --blue-border:#254D7A;
+    --teal:#2DD4BF; --teal-soft:#0F2E2B;
+  }
+}
 
-  <link rel="preload" href="fonts/bricolage-grotesque/BricolageGrotesque-Variable-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="fonts/inter/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/tokens.css">
-  <link rel="stylesheet" href="css/site.css">
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 var(--body);-webkit-font-smoothing:antialiased}
+a{color:var(--blue);text-decoration-thickness:1px;text-underline-offset:3px}
+img{display:block;max-width:100%}
+.wrap{max-width:1160px;margin:0 auto;padding:0 22px}
 
-  <style>
-    /* ── HAL page-specific components. Tokens only; every text/surface pair
-       below is a verified combination from tokens.css. ─────────────────── */
+/* Sticky nav */
+.topbar{
+  position:sticky;top:0;z-index:30;background:var(--navy);
+  border-bottom:1px solid rgba(255,255,255,.08);
+}
+.topbar-inner{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  min-height:60px;flex-wrap:wrap;padding:8px 0;
+}
+.brand{
+  display:inline-flex;align-items:center;gap:10px;color:#FFFFFF;
+  text-decoration:none;font-family:var(--head);font-weight:700;font-size:1rem;
+}
+.brand svg{width:28px;height:28px;color:#5CA9FF;flex-shrink:0}
+.nav{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.nav a{
+  color:#CBD5E1;text-decoration:none;font-size:.85rem;font-weight:500;
+  padding:6px 12px;border-radius:8px;
+}
+.nav a:hover{color:#FFFFFF;background:rgba(255,255,255,.08)}
+.nav a[aria-current="page"]{color:#FFFFFF;background:rgba(0,102,204,.32)}
+.nav-cta{
+  background:var(--blue);color:#FFFFFF !important;font-weight:600 !important;
+  padding:7px 14px !important;
+}
+.nav-cta:hover{background:var(--blue-hover) !important}
 
-    /* Hero framing line */
-    .hal-hero-note {
-      font-family: var(--font-mono);
-      font-size: var(--font-size-sm);
-      color: var(--color-text-light);            /* 6.7:1 on bg */
-      margin: 0 0 var(--space-6);
-      display: flex; align-items: flex-start; gap: var(--space-2);
-    }
-    .hal-hero-note::before { content: '//'; color: var(--color-accent); } /* 5.9:1 */
+/* Hero */
+.hero{
+  background:linear-gradient(155deg,var(--navy) 0%,var(--navy-2) 100%);
+  color:#F8FAFC;padding:48px 0 52px;border-bottom:3px solid var(--blue);
+}
+.hero-grid{
+  display:grid;grid-template-columns:1.15fr .85fr;gap:34px;align-items:center;
+}
+@media(max-width:860px){.hero-grid{grid-template-columns:1fr;gap:24px}}
+.tagline{font-size:.86rem;letter-spacing:.04em;color:#94A3B8;margin-bottom:12px}
+.tagline strong{color:#5CA9FF;font-weight:700}
+.hero h1{
+  font-family:var(--head);font-weight:800;font-size:clamp(2.1rem,4vw,3.1rem);
+  line-height:1.08;letter-spacing:-.025em;margin:0 0 14px;color:#FFFFFF;
+}
+.hero-sub{font-size:1.08rem;color:#CBD5E1;margin:0 0 22px;max-width:56ch;line-height:1.6}
+.hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+.btn{
+  display:inline-flex;align-items:center;gap:8px;padding:11px 20px;border-radius:10px;
+  font-weight:600;font-size:.94rem;text-decoration:none;border:1px solid transparent;
+  transition:transform .12s,background .15s;
+}
+.btn:hover{transform:translateY(-1px)}
+.btn-primary{background:var(--blue);color:#FFFFFF}
+.btn-primary:hover{background:var(--blue-hover)}
+.btn-ghost{background:rgba(255,255,255,.08);color:#F1F5F9;border-color:rgba(255,255,255,.18)}
+.btn-ghost:hover{background:rgba(255,255,255,.14)}
 
-    /* Role split: what Aaron does vs what the system does */
-    .role-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-5); }
-    .role-col {
-      background: var(--color-surface);
-      border: 1px solid var(--color-border);
-      border-radius: var(--radius-lg);
-      padding: var(--space-8);
-      box-shadow: var(--shadow-sm);
-    }
-    .role-col h3 { margin-bottom: var(--space-4); }
-    .role-col ul { margin: 0; padding: 0 0 0 1.2em; }
-    .role-col li { margin-bottom: var(--space-3); font-size: 0.98rem; }
-    .role-col li:last-child { margin-bottom: 0; }
-    .product-name { flex-wrap: wrap; }
-    .symphonica-wordmark { font-style: italic; letter-spacing: 0.025em; }
-    .symphonica-subtitle { display: block; flex-basis: 100%; margin-top: 4px; font-size: var(--font-size-sm); font-weight: 500; color: var(--color-text-light); }
-    .symphonica-note { display: block; margin-top: var(--space-3); padding: var(--space-3) var(--space-4); border-top: 1px solid var(--color-border); background: var(--color-surface-alt); font-size: var(--font-size-sm); color: var(--color-text-light); line-height: 1.55; }
-    .role-tag {
-      display: inline-block;
-      font-family: var(--font-heading); font-size: 0.75rem; font-weight: 660;
-      letter-spacing: 0.11em; text-transform: uppercase;
-      padding: 3px 12px; border-radius: var(--radius-pill);
-      margin-bottom: var(--space-4);
-    }
-    .role-tag.human { background: var(--color-accent-light); color: var(--color-accent-deep); }   /* 7.2:1 */
-    .role-tag.machine { background: var(--color-surface-alt); color: var(--color-text); }
-    @media (max-width: 720px) { .role-grid { grid-template-columns: 1fr; } }
+.hero-visual{
+  background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);
+  border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px;
+}
+.hero-art{border-radius:10px;width:100%;aspect-ratio:16/10;object-fit:cover;background:#0D1B2A}
+.profile-chip{
+  display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);
+}
+.profile-chip img{width:48px;height:48px;border-radius:50%;object-fit:cover;border:2px solid #5CA9FF;flex-shrink:0}
+.profile-chip strong{display:block;font-size:.92rem;color:#FFFFFF}
+.profile-chip span{display:block;font-size:.8rem;color:#94A3B8}
 
-    /* Nightly loop timeline */
-    .loop { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
-    .loop-row {
-      background: var(--color-surface);
-      border: 1px solid var(--color-border);
-      border-radius: var(--radius-md);
-      padding: var(--space-4) var(--space-5);
-      overflow: hidden;
-    }
-    /* Separate element from .loop-row (which owns the scroll-reveal transform):
-       an animation's transform always wins over a transition's, so putting the
-       tug motion on the same element would silently cancel the reveal slide-up. */
-    .loop-row-inner {
-      display: grid; grid-template-columns: 110px 1fr; gap: var(--space-5);
-      align-items: baseline;
-      animation: loop-tug 8s ease-in-out infinite;
-      animation-delay: calc(var(--loop-i, 0) * 0.35s);
-    }
-    /* Assembly-line feel: each row nudges toward the next, settles, nudges back. */
-    @keyframes loop-tug {
-      0%, 100% { transform: translateX(0); }
-      4%       { transform: translateX(5px); }
-      8%       { transform: translateX(-1px); }
-      11%      { transform: translateX(0); }
-      50%      { transform: translateX(0); }
-      54%      { transform: translateX(-5px); }
-      58%      { transform: translateX(1px); }
-      61%      { transform: translateX(0); }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .loop-row-inner { animation: none; }
-    }
-    .loop-time {
-      font-family: var(--font-mono); font-size: 0.8rem;
-      color: var(--color-accent);                 /* 5.9:1 light / 8.6:1 dark on surface-adjacent */
-      letter-spacing: 0.04em; white-space: nowrap;
-    }
-    .loop-title { font-weight: 600; font-size: 0.98rem; margin: 0 0 2px; max-width: none; }
-    .loop-detail { font-size: var(--font-size-sm); color: var(--color-text-light); margin: 0; max-width: none; }
-    @media (max-width: 560px) {
-      .loop-row-inner { grid-template-columns: 1fr; gap: var(--space-1); }
-    }
+/* Section rhythm */
+main{padding:42px 0 28px}
+section{margin-bottom:48px}
+.eyebrow{
+  font-family:var(--head);font-size:.78rem;text-transform:uppercase;letter-spacing:.12em;
+  color:var(--blue);font-weight:700;margin-bottom:6px;
+}
+h2{
+  font-family:var(--head);font-size:clamp(1.45rem,2.5vw,1.95rem);line-height:1.18;
+  margin:0 0 10px;letter-spacing:-.015em;
+}
+.sec-lead{font-size:1rem;color:var(--muted);max-width:66ch;margin:0 0 22px}
 
-    /* Run log: the concrete evening */
-    .runlog {
-      background: var(--color-surface);
-      border: 1px solid var(--color-border);
-      border-radius: var(--radius-lg);
-      box-shadow: var(--shadow-sm);
-      overflow: hidden;
-    }
-    .runlog-head {
-      display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2) var(--space-4);
-      padding: var(--space-3) var(--space-6);
-      background: var(--color-surface-alt);
-      border-bottom: 1px solid var(--color-border);
-      font-family: var(--font-mono); font-size: 0.78rem;
-      letter-spacing: 0.06em; text-transform: uppercase;
-      color: var(--color-text-light);            /* 7.3:1 dark / 6.7:1+ light on surface-alt */
-    }
-    .runlog ol { margin: 0; padding: 0; list-style: none; counter-reset: run; }
-    .runlog li {
-      counter-increment: run;
-      display: grid; grid-template-columns: 44px 1fr; gap: var(--space-4);
-      padding: var(--space-5) var(--space-6);
-      border-bottom: 1px solid var(--color-border);
-    }
-    .runlog li:last-child { border-bottom: none; }
-    .runlog li::before {
-      content: counter(run, decimal-leading-zero);
-      font-family: var(--font-heading);
-      font-variation-settings: 'opsz' 96;
-      font-weight: 760; font-size: 1.25rem; line-height: 1.4;
-      color: var(--color-accent);
-    }
-    .runlog h3 { font-size: 1.02rem; margin-bottom: 2px; }
-    .runlog p { font-size: var(--font-size-sm); color: var(--color-text-light); margin: 0; max-width: none; }
+/* Interactive Pitch Switcher */
+.pitch-box{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
+  padding:22px 24px;
+}
+.pitch-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.pitch-tab{
+  appearance:none;background:var(--surface-alt);color:var(--text);border:1px solid var(--line);
+  border-radius:999px;padding:7px 15px;font-size:.86rem;font-weight:600;cursor:pointer;
+}
+.pitch-tab[aria-selected="true"]{background:var(--blue);color:#FFFFFF;border-color:var(--blue)}
+.pitch-panel{display:none}
+.pitch-panel.active{display:block}
+.pitch-quote{
+  font-family:var(--head);font-size:clamp(1.15rem,2vw,1.42rem);line-height:1.4;
+  color:var(--text);margin:0 0 8px;font-weight:600;
+}
+.pitch-note{font-size:.92rem;color:var(--muted);margin:0}
 
-    /* Hero: single column. The brand plate used to sit here; it now lives
-       beside "This is how I would work for you" near the close instead —
-       Aaron's call, out of the top of the page entirely. */
-    .hero-grid {
-      display: grid; grid-template-columns: 1fr;
-      gap: var(--space-10); align-items: center;
-    }
-    /* Brand lockup, shared by wherever .plate is placed on the page. No
-       container: Aaron's read was that the sitting box was the problem, and
-       he is right — a grey rectangle around a logo reads as a placeholder.
-       The beam still runs, tracing an invisible path where the border used to
-       be, so the motion survives without the frame. */
-    .hero-mark, .close-mark { display: flex; justify-content: center; }
-    .plate {
-      position: relative; width: 100%; max-width: 230px;
-      padding: 16px 14px; text-align: center;
-      border: 0; background: transparent;
-    }
-    .plate-beam { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .plate-beam rect {
-      fill: none; stroke: url(#beamGrad); stroke-width: 2.5;
-      stroke-dasharray: 150 850; stroke-dashoffset: 1000; opacity: 0;
-      animation: plate-lap 7s linear 1.6s infinite;
-    }
-    /* Boxed, and bigger. A small-caps label with nothing around it read as
-       weak; a plate gives the wordmark the weight of a company. */
-    .plate-word {
-      display: inline-block; margin: 0 0 16px;
-      padding: 9px 16px; border-radius: 9px;
-      font-family: var(--font-heading); font-weight: 700;
-      font-size: .88rem; letter-spacing: .02em; white-space: nowrap;
-      color: #fff;
-      background: linear-gradient(140deg, #0A72DC, #0052A6);
-      box-shadow: 0 2px 10px rgba(0,82,166,.28);
-      opacity: 0; animation: plate-down .7s cubic-bezier(.2,.8,.25,1) .15s forwards;
-    }
-    .plate-mark { display: block; width: 126px; height: 126px; margin: 0 auto 15px; }
-    .pm-line {
-      fill: none; stroke-width: 52;
-      stroke-linecap: round; stroke-linejoin: round;
-      stroke-dasharray: 100; stroke-dashoffset: 100;
-      animation: plate-draw 1.5s cubic-bezier(.5,0,.2,1) .55s forwards;
-    }
-    .pm-line-2 { animation-delay: .75s; }
-    .pm-dot { opacity: 0; animation: plate-fade .5s ease 2s forwards; }
+/* Balanced Grids */
+.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+@media(max-width:860px){.grid-2,.grid-3{grid-template-columns:1fr}}
 
-    .plate-tag {
-      margin: 0; display: inline-block; text-align: left;
-      font-family: var(--font-heading); font-weight: 500;
-      font-size: .82rem; line-height: 1.6; letter-spacing: .014em;
-      color: var(--color-text-light);
-      opacity: 0; animation: plate-up .7s ease 2.25s forwards;
-    }
-    .plate-tag span { display: block; white-space: nowrap; }
-    .plate-tag span:nth-child(2) { padding-left: 1.4em; }
-    .plate-tag span:nth-child(3) { padding-left: 2.8em; }
-    .plate-tag b { font-weight: 800; color: #0066CC; }
+.card{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
+  padding:20px 22px;display:flex;flex-direction:column;gap:8px;
+}
+.card-kicker{
+  font-family:var(--mono);font-size:.74rem;font-weight:700;color:var(--blue);
+  text-transform:uppercase;letter-spacing:.06em;
+}
+.card h3{font-family:var(--head);font-size:1.1rem;margin:0;color:var(--text)}
+.card p{font-size:.92rem;color:var(--muted);margin:0;line-height:1.58}
+.metric{
+  font-family:var(--head);font-size:1.75rem;font-weight:800;color:var(--blue);line-height:1.1;
+}
 
-    /* Dots share the exact same gradient as the chevron strokes (set via the
-       fill="url(#markGrad)" attribute on each circle) so the mark reads as
-       one colour system instead of three unrelated blues. Only the payoff
-       word still needs a per-theme value. */
-    @media (prefers-color-scheme: dark) {
-      .plate-tag b { color: #8FC4FA; }
-    }
-    [data-theme="dark"] .plate-tag b { color: #8FC4FA; }
-    [data-theme="light"] .plate-tag b { color: #0066CC; }
+/* Product showcase */
+.prod-card{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
+  padding:18px 20px;display:flex;flex-direction:column;gap:10px;
+}
+.prod-top{display:flex;align-items:center;gap:12px}
+.prod-logo{
+  width:38px;height:38px;border-radius:9px;background:var(--surface-alt);
+  border:1px solid var(--line);padding:6px;object-fit:contain;flex-shrink:0;
+}
+.prod-badge{
+  margin-left:auto;font-family:var(--mono);font-size:.71rem;font-weight:600;
+  padding:2px 8px;border-radius:999px;background:var(--teal-soft);color:var(--teal);
+}
+.prod-card h3{font-family:var(--head);font-size:1rem;margin:0}
+.prod-card p{font-size:.88rem;color:var(--muted);margin:0;line-height:1.52}
 
-    @keyframes plate-down { from { opacity:0; transform:translateY(-12px); } to { opacity:1; transform:none; } }
-    @keyframes plate-up   { from { opacity:0; transform:translateY(10px); }  to { opacity:1; transform:none; } }
-    @keyframes plate-draw { to { stroke-dashoffset: 0; } }
-    @keyframes plate-fade { to { opacity: 1; } }
-    /* 7s cycle: a ~4.2s pass then ~2.8s of quiet. The 15s gap read as dead
-       air — Aaron timed it and wanted roughly three seconds between passes.
-       NB this is a deliberate, Aaron-approved departure from bible section 8
-       ("Nothing loops in the interface") — logged in S-BRAND-SYSTEM-
-       CONSOLIDATION-001 for ratification, not a silent drift. */
-    @keyframes plate-lap {
-      0%   { stroke-dashoffset: 1000; opacity: 0; }
-      4%   { opacity: .75; }
-      56%  { stroke-dashoffset: 0; opacity: .75; }
-      60%  { stroke-dashoffset: 0; opacity: 0; }
-      100% { stroke-dashoffset: 0; opacity: 0; }
-    }
+/* Closing CTA band */
+.cta-band{
+  background:linear-gradient(155deg,var(--navy) 0%,var(--navy-2) 100%);
+  color:#FFFFFF;border-radius:18px;padding:32px 28px;
+  display:flex;align-items:center;justify-content:space-between;gap:22px;flex-wrap:wrap;
+  border:1px solid rgba(92,169,255,.3);
+}
+.cta-band h2{color:#FFFFFF;margin:0 0 6px}
+.cta-band p{color:#CBD5E1;margin:0;max-width:56ch;font-size:.96rem}
 
-    /* Corner glints, re-timed to the 7s cycle. The pass runs 1.6s to 5.8s and
-       on a 297x257 rect the corners fall at roughly 27%, 50%, 77% and 100% of
-       the path, so they flare at 2.7s, 3.7s, 4.8s and 5.8s. */
-    .glint { fill: #7FB3E8; opacity: 0; transform-box: fill-box; transform-origin: center; }
-    .g1 { animation: glint 7s ease-out infinite; animation-delay: 2.7s; }
-    .g2 { animation: glint 7s ease-out infinite; animation-delay: 3.7s; }
-    .g3 { animation: glint 7s ease-out infinite; animation-delay: 4.8s; }
-    .g4 { animation: glint 7s ease-out infinite; animation-delay: 5.8s; }
-    @keyframes glint {
-      0%  { opacity: 0; transform: scale(.5); }
-      3%  { opacity: .9; transform: scale(1.6); }
-      9%  { opacity: 0; transform: scale(.5); }
-      100%{ opacity: 0; transform: scale(.5); }
-    }
-
-    /* --- Close section: text beside the brand plate, same idea as the old
-       hero-grid. Scoped here only -- .section-head itself stays untouched,
-       shared by every other section on the page. --- */
-    .close-grid {
-      display: grid; grid-template-columns: minmax(0, 0.4fr) minmax(0, 1fr);
-      gap: var(--space-10); align-items: center;
-      margin-bottom: var(--space-12);
-    }
-    @media (max-width: 860px) {
-      .close-grid { grid-template-columns: 1fr; margin-bottom: var(--space-10); }
-      .close-mark { order: -1; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .plate-word, .plate-tag, .pm-dot { opacity: 1; animation: none; transform: none; }
-      .pm-line { stroke-dashoffset: 0; animation: none; }
-      .plate-beam { display: none; }
-      .glint { animation: none; opacity: 0; }
-    }
-
-    /* ---- Deep-dive cards -------------------------------------------------
-       Replaces the old single stack-live-card. Three problems fixed:
-       (1) the arrow was pushed to the far edge by space-between and sat in
-           dead space; it now sits directly after the copy as a real affordance;
-       (2) the pulse scaled to 2.8x from a dot in the padding, so the ring
-           clipped the card border; it is now inline in the eyebrow with room
-           around it and the ring is clipped by nothing;
-       (3) both destinations were text-only; each now carries a small schematic
-           that previews what the page actually contains. */
-    .deep-dive { margin-top: var(--space-10); }
-    .deep-dive-head {
-      display: flex; align-items: center; gap: var(--space-4);
-      margin-bottom: var(--space-5);
-    }
-    .dd-badge {
-      display: grid; place-items: center; flex-shrink: 0;
-      width: 46px; height: 46px; border-radius: 12px;
-      background: var(--color-accent); color: #fff;
-    }
-    .dd-badge svg { width: 24px; height: 24px; }
-    .dd-kicker {
-      font-family: var(--font-mono); font-size: 0.86rem; letter-spacing: 0.1em;
-      text-transform: uppercase; color: var(--color-accent); margin: 0 0 4px; font-weight: 600;
-    }
-    .dd-title { margin: 0; font-size: clamp(1.35rem, 2.6vw, 1.75rem); letter-spacing: -0.01em; }
-
-    /* Small line icons. Deliberately stroked, single-weight, currentColor —
-       they read as diagram marks rather than clip art. */
-    .ico {
-      width: 1.05em; height: 1.05em; flex-shrink: 0;
-      vertical-align: -0.15em; stroke: currentColor; fill: none;
-      stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
-    }
-    .shop-note {
-      display: flex; gap: var(--space-3); align-items: flex-start;
-      margin: var(--space-6) 0 0; padding: var(--space-4) var(--space-5);
-      background: var(--color-surface-alt, rgba(127,127,127,.06));
-      border-left: 3px solid var(--color-accent);
-      border-radius: 0 var(--radius-md, 8px) var(--radius-md, 8px) 0;
-      font-size: var(--font-size-sm); color: var(--color-text-light); max-width: 76ch;
-    }
-    .shop-note-ico {
-      width: 22px; height: 22px; flex-shrink: 0; margin-top: 2px; color: var(--color-accent);
-    }
-
-    .dd-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: var(--space-5); }
-
-    .dd-card {
-      display: flex; flex-direction: column;
-      background: var(--color-surface);
-      border: 1px solid var(--color-border);
-      border-radius: var(--radius-lg);
-      overflow: hidden;
-      text-decoration: none; color: inherit;
-      transition: border-color .2s ease, transform .2s ease, box-shadow .2s ease;
-    }
-    .dd-card:hover, .dd-card:focus-visible {
-      border-color: var(--color-accent);
-      transform: translateY(-3px);
-      box-shadow: var(--shadow-md, 0 8px 24px rgba(0,0,0,.10));
-    }
-    /* Real screenshots of the destinations, not illustrations. Cropped to the
-       top band so the shape of the page reads at card size. Slight desaturation
-       at rest, full colour on hover, so the cards feel responsive without
-       animating anything. */
-    .dd-shot {
-      border-bottom: 1px solid var(--color-border);
-      background: var(--color-surface-alt, #EEF2F7);
-      overflow: hidden;
-      aspect-ratio: 880 / 380;
-    }
-    .dd-shot img {
-      display: block; width: 100%; height: 100%;
-      object-fit: cover; object-position: top center;
-      filter: saturate(.88) contrast(.98);
-      transition: filter .25s ease, transform .35s ease;
-    }
-    .dd-card:hover .dd-shot img,
-    .dd-card:focus-visible .dd-shot img { filter: none; transform: scale(1.02); }
-    @supports not (aspect-ratio: 1) { .dd-shot { height: 190px; } }
-
-    .dd-body { padding: var(--space-5); display: flex; flex-direction: column; flex: 1; }
-    .dd-eyebrow {
-      display: flex; align-items: center; gap: var(--space-2);
-      font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.07em;
-      text-transform: uppercase; color: var(--color-text-light);
-      margin: 0 0 var(--space-2); min-height: 18px;
-    }
-    .dd-tag {
-      border: 1px solid var(--color-border); border-radius: var(--radius-full, 999px);
-      padding: 2px 9px; color: var(--color-text-light);
-    }
-    /* Pulse now lives inline with the eyebrow text and has clearance on all
-       sides, so the expanding ring never touches the card edge. */
-    .dd-pulse {
-      position: relative; flex-shrink: 0;
-      width: 8px; height: 8px; border-radius: 50%;
-      background: var(--color-accent); margin-right: 2px;
-    }
-    .dd-pulse i {
-      position: absolute; inset: 0; border-radius: 50%;
-      background: var(--color-accent);
-      animation: dd-ping 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
-    }
-    @keyframes dd-ping {
-      0%   { transform: scale(1);   opacity: .55; }
-      100% { transform: scale(2.4); opacity: 0; }
-    }
-    .dd-card h4 { margin: 0 0 var(--space-2); font-size: 1.1rem; }
-    .dd-detail {
-      font-size: var(--font-size-sm); color: var(--color-text-light);
-      margin: 0 0 var(--space-4); max-width: none; flex: 1;
-    }
-    .dd-go {
-      display: inline-flex; align-items: center; gap: var(--space-2);
-      align-self: flex-start;
-      font-weight: 600; font-size: var(--font-size-sm); color: var(--color-accent);
-    }
-    .dd-card:hover .dd-go span { transform: translateX(3px); }
-    .dd-go span { transition: transform .2s ease; display: inline-block; }
-
-    @media (prefers-reduced-motion: reduce) {
-      .dd-pulse i { animation: none; display: none; }
-      .dd-card, .dd-go span { transition: none; }
-      .dd-card:hover { transform: none; }
-    }
-
-    .stack-live-card {
-      display: flex; align-items: center; justify-content: space-between; gap: var(--space-6);
-      margin-top: var(--space-8);
-      padding: var(--space-6) var(--space-7);
-      background: var(--color-surface);
-      border: 1px solid var(--color-border);
-      border-radius: var(--radius-lg);
-      box-shadow: var(--shadow-sm);
-      text-decoration: none;
-      color: inherit;
-      transition: border-color var(--motion-2, 0.2s) var(--motion-ease, ease), transform var(--motion-2, 0.2s) var(--motion-ease, ease);
-    }
-    .stack-live-card:hover, .stack-live-card:focus-visible {
-      border-color: var(--color-accent);
-      transform: translateY(-2px);
-    }
-    .stack-live-card-copy { display: flex; align-items: flex-start; gap: var(--space-4); min-width: 0; }
-    .stack-live-eyebrow {
-      font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase;
-      color: var(--color-text-light); margin: 0 0 var(--space-1);
-    }
-    .stack-live-card h3 { margin: 0 0 var(--space-1); font-size: 1.15rem; }
-    .stack-live-detail { font-size: var(--font-size-sm); color: var(--color-text-light); margin: 0; max-width: 46ch; }
-    .stack-live-arrow { font-size: 1.3rem; color: var(--color-accent); flex-shrink: 0; }
-    .stack-live-pulse {
-      flex-shrink: 0; margin-top: 6px;
-      width: 10px; height: 10px; border-radius: 50%;
-      background: var(--color-accent); position: relative;
-    }
-    .stack-live-pulse span {
-      position: absolute; inset: 0; border-radius: 50%;
-      background: var(--color-accent);
-      animation: stack-live-ping 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
-    }
-    @keyframes stack-live-ping {
-      0% { transform: scale(1); opacity: 0.6; }
-      100% { transform: scale(2.8); opacity: 0; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .stack-live-pulse span { animation: none; display: none; }
-    }
-    @media (max-width: 640px) {
-      .stack-live-card { flex-direction: column; align-items: flex-start; gap: var(--space-4); }
-    }
-
-    .rules-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--space-5); }
-    .rule {
-      border-top: 3px solid var(--color-border-strong);
-      padding-top: var(--space-5);
-    }
-    .rule h3 { font-size: 1.05rem; margin-bottom: var(--space-2); }
-    .rule p { font-size: 0.95rem; color: var(--color-text); margin: 0; }
-
-    /* Fire-drill icon: a tiny truck drives in and puts the flame out, once,
-       when the card scrolls into view. Plays on top of .reveal's own
-       .visible toggle -- no separate observer needed. One-shot only, per
-       brand-bible §8 "nothing loops in the interface." */
-    .drill-icon { display: inline-block; width: 22px; height: 16px; vertical-align: -3px; margin-right: 6px; overflow: visible; }
-    .drill-icon .truck { opacity: 0; transform: translateX(-14px); }
-    .drill-icon .flame { transform-origin: 50% 100%; }
-    .rule.reveal.visible .drill-icon .truck {
-      animation: drill-truck-in 0.6s 0.3s ease-out forwards;
-    }
-    .rule.reveal.visible .drill-icon .flame {
-      animation: drill-flame-out 0.5s 0.85s ease-in forwards;
-    }
-    @keyframes drill-truck-in {
-      to { opacity: 1; transform: translateX(0); }
-    }
-    @keyframes drill-flame-out {
-      0% { transform: scale(1); opacity: 1; }
-      40% { transform: scale(1.15); opacity: 1; }
-      100% { transform: scale(0); opacity: 0; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .drill-icon .truck { opacity: 1; transform: none; animation: none; }
-      .drill-icon .flame { display: none; }
-    }
-
-    /* Portfolio status badges reuse .badge; add a quieter variant */
-    .badge.quiet { background: var(--color-surface-alt); color: var(--color-text); }
-
-    .product-links { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); }
-  </style>
+footer{
+  border-top:1px solid var(--line);padding:22px 0 44px;font-size:.84rem;color:var(--faint);
+  display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
+}
+</style>
 </head>
 <body>
 
-<a href="#main" class="skip-link">Skip to main content</a>
-
-<header class="site-header">
-  <div class="wrap">
-    <a href="index.html" class="wordmark" aria-label="Aaron Patzalek, home">
-      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
-        <rect width="32" height="32" rx="7" fill="var(--color-primary)"/>
-        <line x1="10" y1="8" x2="22" y2="16" stroke="var(--color-accent-raw)" stroke-width="3.8" stroke-linecap="round"/>
-        <line x1="22" y1="16" x2="10" y2="24" stroke="var(--color-accent-raw)" stroke-width="3.8" stroke-linecap="round"/>
+<nav class="topbar" aria-label="Site navigation">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="../index.html">
+      <svg viewBox="150 140 730 750" aria-hidden="true">
+        <polyline points="210,195 550,335 210,475" fill="none" stroke="currentColor" stroke-width="52" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="550" cy="335" r="34" fill="currentColor"/>
+        <circle cx="210" cy="195" r="34" fill="currentColor"/>
+        <polyline points="814,549 474,689 814,829" fill="none" stroke="currentColor" stroke-width="52" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="474" cy="689" r="34" fill="currentColor"/>
+        <circle cx="814" cy="829" r="34" fill="currentColor"/>
       </svg>
-      Aaron Patzalek
+      <span>Aaron Patzalek · Two Birds Innovation</span>
     </a>
-    <nav class="site-nav" aria-label="Site navigation">
-      <a class="nav-link" href="#system">How it works</a>
-      <a class="nav-link" href="#one-evening">One evening</a>
-      <a class="nav-link" href="#portfolio">The products</a>
-      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to dark theme">
-        <span class="icon-moon" aria-hidden="true">&#9789;</span>
-        <span class="icon-sun" aria-hidden="true">&#9788;</span>
-      </button>
-      <a href="https://cal.com/twobirds-4n5ajg/30min" target="_blank" rel="noopener" class="btn nav-cta">Book a conversation</a>
-    </nav>
+    <div class="nav">
+      <a href="hal.html" aria-current="page">Overview</a>
+      <a href="../hal.html">Technical Stack</a>
+      <a href="../hal-business.html">Business View</a>
+      <a href="../architecture.html">Architecture</a>
+      <a href="../consulting.html" class="nav-cta">Work Together</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="tagline">Service. Innovation. <strong>Simplified.</strong></div>
+      <h1>I remove friction from operations.</h1>
+      <p class="hero-sub">
+        You're the expert on your business. I help you get further with the opportunities you already see:
+        fixing the handoffs where services stall, launching new capabilities, and building ownership that lasts.
+        Practical AI helps me build fixes faster, never as the headline.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="../consulting.html">Book a conversation</a>
+        <a class="btn btn-ghost" href="../hal.html">See the system behind it &rarr;</a>
+      </div>
+    </div>
+
+    <div class="hero-visual">
+      <img class="hero-art" src="operations-flow-hero.jpg" alt="Geometric illustration of disconnected operational workflows aligning into one clear path">
+      <div class="profile-chip">
+        <img src="../images/aaron-headshot.jpg" alt="Aaron Patzalek">
+        <div>
+          <strong>Aaron Patzalek</strong>
+          <span>15+ years · Operations &amp; Service Product Leader · Ontario, Canada</span>
+        </div>
+      </div>
+    </div>
   </div>
 </header>
 
-<main id="main">
+<main class="wrap">
 
-  <!-- ================= HERO ================= -->
-  <section class="hero" aria-labelledby="hero-heading">
-    <div class="wrap hero-grid">
-     <div class="hero-copy">
-      <p class="eyebrow">The Agentic Operating Harness ("HAL Stack") &middot; A working case study</p>
-      <h1 id="hero-heading">One operator. An AI workforce <span class="accent">that ships.</span></h1>
-      <p class="hal-hero-note">Designed and orchestrated by a non-programmer. Every line of code written by AI agents. (The name's a nod to 2001: A Space Odyssey. Make of that what you will.)</p>
-      <p class="lead">I'm not a developer. I'm an operator who spent <span>15+ years</span> turning "leadership wants this" into "the team shipped it." In early 2026 I pointed that skill at AI: instead of writing code, I designed the system, wrote the rules, and built the review gates. The system does the building. This page shows what that looks like when it's real.</p>
-      <div class="hero-ctas">
-        <a href="#one-evening" class="btn">See a real run, start to finish <span class="arrow" aria-hidden="true">&rarr;</span></a>
-        <a href="index.html" class="btn btn-ghost">About Aaron</a>
+  <section aria-labelledby="pitch-heading">
+    <div class="eyebrow">In Plain Language</div>
+    <h2 id="pitch-heading">What I do, depending on how much time you have</h2>
+    <p class="sec-lead">Choose a length below. No jargon, no buzzwords.</p>
+
+    <div class="pitch-box">
+      <div class="pitch-tabs" role="tablist" aria-label="Answer length">
+        <button class="pitch-tab" type="button" role="tab" aria-selected="true" data-tab="5w">5-second read</button>
+        <button class="pitch-tab" type="button" role="tab" aria-selected="false" data-tab="20s">20-second read</button>
+        <button class="pitch-tab" type="button" role="tab" aria-selected="false" data-tab="how">How I go in</button>
       </div>
-      <ul class="hero-meta">
-        <li>Running since January 2026</li>
-        <li>Static products, $0 hosting</li>
-        <li>Every claim on this page is verifiable in the repositories</li>
-      </ul>
-     </div>
-    </div>
-  </section>
 
-  <!-- ================= NUMBERS ================= -->
-  <section class="numbers" aria-label="The system at a glance">
-    <div class="wrap">
-      <div class="numbers-grid">
-        <div class="num"><span class="num-val">6</span><span class="num-label">alpha-stage products; Digital Confidence Centre is the most mature and closest to a full release</span></div>
-        <div class="num"><span class="num-val">11</span><span class="num-label">repositories, synced and smoke-tested nightly</span></div>
-        <div class="num"><span class="num-val">30</span><span class="num-label">written governance rules, each one earned from a real failure</span></div>
-        <div class="num"><span class="num-val">$0</span><span class="num-label">product hosting: static sites, no servers, no vendor lock-in</span></div>
+      <div class="pitch-panel active" id="panel-5w" role="tabpanel">
+        <p class="pitch-quote">"I remove friction from small businesses through to large corporate operations, launch and improve services, and work with everyone involved so the change lasts."</p>
+        <p class="pitch-note">Strict five words: <strong>I remove friction from operations.</strong></p>
+      </div>
+
+      <div class="pitch-panel" id="panel-20s" role="tabpanel">
+        <p class="pitch-quote">"Services usually break or stall where one part of a business hands off to another: between your own people, your key suppliers or partners, and your customers."</p>
+        <p class="pitch-note">I'm an operations and service product leader with more than a decade at Staples across service delivery, eCommerce, and product, plus non-profit eCommerce at Goodwill and telecom at TELUS. Now I freelance, using practical AI tools to build fixes faster while keeping everything in plain language.</p>
+      </div>
+
+      <div class="pitch-panel" id="panel-how" role="tabpanel">
+        <p class="pitch-quote">"I often go in as the first person in a role, learn the problems from the teams already stretched across them, and build clear ownership so it keeps improving."</p>
+        <p class="pitch-note">That means solving the immediate bottlenecks first, then putting a short-term plan, a longer-term roadmap, and a small centre of excellence in place so the team owns it after I step back.</p>
       </div>
     </div>
   </section>
 
-  <!-- ================= THE SYSTEM ================= -->
-  <section class="section" id="system" aria-labelledby="system-heading">
-    <div class="wrap">
-      <div class="section-head">
-        <p class="eyebrow">How it works</p>
-        <h2 id="system-heading">I don't write the code. I run the shop.</h2>
-        <p>The honest division of labour: I do the judgement work a machine shouldn't do, and the system does the execution work a person shouldn't have to. The interesting part isn't the AI. It's the management structure around it.</p>
-      </div>
+  <section aria-labelledby="where-heading">
+    <div class="eyebrow">Where I Add Value</div>
+    <h2 id="where-heading">Four places I step in</h2>
+    <p class="sec-lead">Small and mid-sized businesses, corporate operations, non-profits, and municipal teams.</p>
 
-      <div class="role-grid">
-        <div class="role-col reveal">
-          <span class="role-tag human">My job</span>
-          <h3>Design, rules, and sign-off</h3>
-          <ul>
-            <li><strong>Set direction.</strong> Which products exist, who they serve, what "good" means for each one.</li>
-            <li><strong>Write the rules.</strong> A living rulebook of about 30 governance rules: accessibility gates, privacy defaults, a ban on destructive actions without written approval, honesty requirements for reporting.</li>
-            <li><strong>Review and decide.</strong> Nothing user-facing goes out without my personal review. The system files decisions it can't make into a queue and waits.</li>
-            <li><strong>Learn from failures.</strong> Every rule in the rulebook is dated and traceable to the specific failure that caused it. The rulebook is a scar registry, and that's why it works.</li>
-          </ul>
-        </div>
-        <div class="role-col reveal">
-          <span class="role-tag machine">The system's job</span>
-          <h3>Build, test, verify, report</h3>
-          <ul>
-            <li><strong>Execute sprints.</strong> AI agents read the task queue, write the code, commit it, and push it. Work is broken into sprints with completion gates.</li>
-            <li><strong>Staff each sprint.</strong> Tasks are routed to the AI model whose judgement level they need, and scoped sub-agents handle narrow jobs in parallel. Model choice is a staffing decision made per task, the same call an operations lead makes when assigning work to a team. <strong class="symphonica-wordmark">Symphonica</strong><span class="symphonica-subtitle">(Multi-Harness Build Orchestrator)</span> Routes coding work across Claude Code, Codex, and OpenCode Go by real-time capacity, so work keeps moving when one tool hits a usage limit, then reviews and lands the result automatically. Built in-house; not yet trusted for unattended use.</li>
-            <li><strong>Verify its own output.</strong> A product change can't be reported "done" until an automated browser test passes against the live page. Reporting success without proof is treated as the same failure class as fabricating data.</li>
-            <li><strong>Run the night shift.</strong> Repository syncs, accessibility audits, smoke tests, uptime checks, and a morning briefing, unattended.</li>
-            <li><strong>Filter my inbox.</strong> An autonomy audit scans every open task nightly. Anything the system can do itself never reaches me.</li>
-          </ul>
-        </div>
-      </div>
+    <div class="grid-2">
+      <article class="card">
+        <span class="card-kicker">01 · Handoff Gaps</span>
+        <h3>Fix where context gets lost</h3>
+        <p>Find the exact handoff between internal teams, vendors, and customers where work stalls, then simplify the process so nothing falls between desks.</p>
+      </article>
+      <article class="card">
+        <span class="card-kicker">02 · First-in-the-Role Builds</span>
+        <h3>Stand up a new function</h3>
+        <p>Step into ambiguous, unowned territory, learn from the people doing the work today, and build the operating cadence, ownership, and team around it.</p>
+      </article>
+      <article class="card">
+        <span class="card-kicker">03 · Service Launches</span>
+        <h3>Take ideas from messy to live</h3>
+        <p>Turn a rough service concept into a repeatable delivery model with clear pricing, vendor coordination, and measurable customer retention.</p>
+      </article>
+      <article class="card">
+        <span class="card-kicker">04 · Practical Tooling</span>
+        <h3>Use AI where it actually helps</h3>
+        <p>Turn repetitive day-to-day work into simple tools that save time. You do not need a whole new platform; you need the problem in front of you solved.</p>
+      </article>
     </div>
   </section>
 
-  <!-- ================= NIGHTLY LOOP ================= -->
-  <section class="section" id="nightly" aria-labelledby="nightly-heading">
-    <div class="wrap">
-      <div class="section-head">
-        <p class="eyebrow">The night shift</p>
-        <h2 id="nightly-heading">What runs while I sleep</h2>
-        <p>Every night, on a schedule, with no one watching. This is the maintenance work that quietly kills most solo operations, made automatic.</p>
-      </div>
-      <ul class="loop">
-        <li class="loop-row reveal">
-          <div class="loop-row-inner" style="--loop-i: 0;">
-            <span class="loop-time">repos</span>
-            <div><p class="loop-title">All 11 active repositories synced and mirrored</p><p class="loop-detail">Pulled, pushed, and backed up to an independent second host. If the primary host disappeared tomorrow, nothing is lost.</p></div>
-          </div>
-        </li>
-        <li class="loop-row reveal">
-          <div class="loop-row-inner" style="--loop-i: 1;">
-            <span class="loop-time">quality</span>
-            <div><p class="loop-title">Performance and accessibility audits</p><p class="loop-detail">Lighthouse scores for every product, logged over time. Accessibility checks also run automatically on every code push.</p></div>
-          </div>
-        </li>
-        <li class="loop-row reveal">
-          <div class="loop-row-inner" style="--loop-i: 2;">
-            <span class="loop-time">smoke tests</span>
-            <div><p class="loop-title">Automated browser tests against every live product</p><p class="loop-detail">A headless browser opens each site, checks key elements and flows, and saves a screenshot when something fails.</p></div>
-          </div>
-        </li>
-        <li class="loop-row reveal">
-          <div class="loop-row-inner" style="--loop-i: 3;">
-            <span class="loop-time">triage</span>
-            <div><p class="loop-title">Autonomy audit of the whole backlog</p><p class="loop-detail">Every open task is checked: can the system do this without me? If yes, it's flagged for execution and never hits my queue.</p></div>
-          </div>
-        </li>
-        <li class="loop-row reveal">
-          <div class="loop-row-inner" style="--loop-i: 4;">
-            <span class="loop-time">dashboard</span>
-            <div><p class="loop-title">The command dashboard rebuilds itself</p><p class="loop-detail">A private dashboard aggregates the job pipeline, backlog, deadlines, and recent builds from the source files, then redeploys. It cannot go stale because no one has to remember to update it.</p></div>
-          </div>
-        </li>
-        <li class="loop-row reveal">
-          <div class="loop-row-inner" style="--loop-i: 5;">
-            <span class="loop-time">briefing</span>
-            <div><p class="loop-title">Morning briefing written</p><p class="loop-detail">A plain-English summary of what happened overnight and what genuinely needs a human, waiting when I open the laptop.</p></div>
-          </div>
-        </li>
-      </ul>
+  <section aria-labelledby="record-heading">
+    <div class="eyebrow">Proven Track Record</div>
+    <h2 id="record-heading">Grounded in real operations, not slides</h2>
+    <p class="sec-lead">Fifteen-plus years across retail, eCommerce, non-profit, and telecom, plus board governance.</p>
+
+    <div class="grid-3">
+      <article class="card">
+        <div class="metric">60,000+</div>
+        <h3>TELUS · Emerging Markets</h3>
+        <p>Scaled prepaid home internet to 60,000+ subscribers across five regions while cutting churn by more than 30% across 12 matrixed teams.</p>
+      </article>
+      <article class="card">
+        <div class="metric">2&times; to $30M</div>
+        <h3>Staples Canada · 10+ Years</h3>
+        <p>First person in both the equipment fleet and eCommerce category roles; doubled the eCommerce platform to $30M annual revenue and built UX and analytics teams.</p>
+      </article>
+      <article class="card">
+        <div class="metric">15-Person Team</div>
+        <h3>Goodwill &amp; Board Governance</h3>
+        <p>Led non-profit eCommerce growth and 3PL build at Goodwill Industries, and serve on the board of directors at Community Living Elgin.</p>
+      </article>
     </div>
   </section>
 
-  <!-- ================= ONE EVENING ================= -->
-  <section class="section" id="one-evening" aria-labelledby="evening-heading">
-    <div class="wrap">
-      <div class="section-head">
-        <p class="eyebrow">Proof, not promise</p>
-        <h2 id="evening-heading">One evening, start to finish</h2>
-        <p>On a summer evening in July 2026, I left the system running with a mandate and went out with my kids. This is the actual output from that run, taken from the report it wrote for me. Nothing here is hypothetical.</p>
-      </div>
+  <section aria-labelledby="products-heading">
+    <div class="eyebrow">Two Birds Innovation</div>
+    <h2 id="products-heading">What I build to prove the approach</h2>
+    <p class="sec-lead">Every product is built with static, low-overhead web standards and tested in practice.</p>
 
-      <div class="runlog reveal">
-        <div class="runlog-head">
-          <span>Autonomous run &middot; July 2026</span>
-          <span>Source: committed run report</span>
+    <div class="grid-3">
+      <article class="prod-card">
+        <div class="prod-top">
+          <img class="prod-logo" src="../img/logo-dcc.svg" alt="Digital Confidence Centre logo">
+          <h3>Digital Confidence Centre</h3>
+          <span class="prod-badge">Most mature alpha</span>
         </div>
-        <ol>
-          <li>
-            <div>
-              <h3>Three products rebuilt, each with its own visual identity</h3>
-              <p>Digital Confidence Centre, Clarity, and Career Coach each got a full design rebuild: distinct typography and palette per product, verified for accessibility contrast in both light and dark modes, deployed as live previews for my review.</p>
-            </div>
-          </li>
-          <li>
-            <div>
-              <h3>A two-way, self-maintaining dashboard shipped</h3>
-              <p>A private command deck that reads the whole operation from source files, and writes back: marking an item done on the dashboard updates the underlying database. Confirmed with a real round-trip test before it was reported working.</p>
-            </div>
-          </li>
-          <li>
-            <div>
-              <h3>The dashboard was wired to rebuild itself nightly</h3>
-              <p>One addition to the overnight build means the dashboard can never drift out of date. Maintenance cost to me: zero.</p>
-            </div>
-          </li>
-          <li>
-            <div>
-              <h3>It stopped itself at three products</h3>
-              <p>The system could have kept rebuilding the rest of the portfolio. It chose not to, because my own diagnosis on file was "built but never reviewed by me," and a stack of further unreviewed products would recreate that exact problem. It queued the rest and asked which one I wanted next.</p>
-            </div>
-          </li>
-          <li>
-            <div>
-              <h3>It reported its gaps, not just its wins</h3>
-              <p>The run report has a section titled "Honest gaps": what it deliberately didn't touch, what still needs my decision, and one piece of cleanup it owed. Every decision it needed from me was filed as a two-minute question, not buried in a transcript.</p>
-            </div>
-          </li>
-        </ol>
-      </div>
-
-      <div class="proof-note reveal" style="margin-top: var(--space-8); margin-bottom: 0;">
-        <p><strong>Why item four matters most:</strong> anyone can make an AI produce volume. The hard part, and the part I actually built, is a system with enough judgement encoded in it to stop, flag the risk, and wait for a human. That's not a demo trick. That's operations.</p>
-      </div>
-
-      <div class="deep-dive reveal">
-        <div class="deep-dive-head">
-          <!-- A magnifying glass reads "look under the hood" far better than the
-               brand chevrons did here, and it sits square in its own box instead
-               of being cropped by one. The chevrons stay the brand mark; they are
-               not a section icon. -->
-          <span class="dd-badge" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4L21 21"/>
-              <path d="M8 10.5h5M10.5 8v5" opacity=".55"/>
-            </svg>
-          </span>
-          <div>
-            <p class="dd-kicker">Go deeper</p>
-            <h3 class="dd-title">Two ways to look under the hood</h3>
-          </div>
+        <p>29-module bilingual (EN/FR) digital literacy platform for seniors, libraries, and municipalities, built to WCAG AA accessibility standards.</p>
+      </article>
+      <article class="prod-card">
+        <div class="prod-top">
+          <img class="prod-logo" src="../img/logo-career-coach.svg" alt="Career Coach logo">
+          <h3>Career Coach</h3>
+          <span class="prod-badge">Alpha</span>
         </div>
-
-        <div class="dd-grid">
-
-          <!-- LIVE STACK -->
-          <a class="dd-card" href="../hal.html">
-            <div class="dd-shot">
-              <img src="../images/stack-preview.png" alt="Preview of the full stack page: layered view of every tool and rule in the system"
-                   width="880" height="458" loading="lazy" decoding="async">
-            </div>
-            <div class="dd-body">
-              <p class="dd-eyebrow"><span class="dd-pulse" aria-hidden="true"><i></i></span>Live &mdash; not a snapshot</p>
-              <h4>The full stack</h4>
-              <p class="dd-detail">Every layer, every connected tool, every rule, laid out the way I actually think about it. Changes as the system changes.</p>
-              <span class="dd-go">Open the stack <span aria-hidden="true">&rarr;</span></span>
-            </div>
-          </a>
-
-          <!-- ARCHITECTURE -->
-          <a class="dd-card" href="../architecture.html">
-            <div class="dd-shot">
-              <img src="../images/architecture-preview.png" alt="Preview of the architecture map: components grouped by zone with running and planned status"
-                   width="880" height="458" loading="lazy" decoding="async">
-            </div>
-            <div class="dd-body">
-              <p class="dd-eyebrow"><span class="dd-tag">Current &amp; planned</span></p>
-              <h4>High-level architecture</h4>
-              <p class="dd-detail">What runs, what it runs on, and what talks to what. Every component carries a status: running, degraded, dead, or planned. Checked against the live machine, not the documentation, which is why some of it reads red.</p>
-              <span class="dd-go">Open the map <span aria-hidden="true">&rarr;</span></span>
-            </div>
-          </a>
-
+        <p>Job-search and CV-tailoring tool pulling live Statistics Canada labour data monthly for employment agencies and career centres.</p>
+      </article>
+      <article class="prod-card">
+        <div class="prod-top">
+          <img class="prod-logo" src="../img/logo-twobirds.svg" alt="Two Birds Innovation logo">
+          <h3>HAL Stack</h3>
+          <span class="prod-badge">Live system</span>
         </div>
-      </div>
+        <p>The multi-engine automation and governance backbone behind Two Birds. <a href="../hal.html">See the technical stack</a> or <a href="../architecture.html">system architecture</a>.</p>
+      </article>
     </div>
   </section>
 
-  <!-- ================= RULES ================= -->
-  <section class="section" id="rules" aria-labelledby="rules-heading">
-    <div class="wrap">
-      <div class="section-head">
-        <p class="eyebrow">The rulebook</p>
-        <h2 id="rules-heading">Rules written in scar tissue</h2>
-        <p>A sample of the standing rules the system operates under. Each one exists because something specific went wrong once, and I decided it would never go wrong silently again. The full rulebook runs to about 30 of these.</p>
-      </div>
-      <div class="rules-grid">
-        <div class="rule reveal">
-          <h3>No success without proof</h3>
-          <p>No product change may be reported "done" until an automated test passes against the live page. Written after a bug was "fixed" three times while staying broken: the loop was verifying that commits were made, not that the page worked.</p>
-        </div>
-        <div class="rule reveal">
-          <h3>Never present a partial as complete</h3>
-          <p>Any answer built on an incomplete read of the data must say so up front, unmissably. A silent partial is treated as the same severity as fabricating data. Written after a data source quietly truncated and three items were missed.</p>
-        </div>
-        <div class="rule reveal">
-          <h3>Nothing destructive without written approval</h3>
-          <p>No deletion of databases, files, history, or deployments without explicit confirmation in the current session. No exceptions, including for the system's own convenience.</p>
-        </div>
-        <div class="rule reveal">
-          <h3>Don't hand a human machine-doable work</h3>
-          <p>Before anything lands in my queue, a three-point check runs: can a script do it, can a connected tool do it, does it only need files? If any answer is yes, the system does it. A task once sat in my queue for 17 days that took the system 30 seconds.</p>
-        </div>
-        <div class="rule reveal">
-          <h3>Privacy by default</h3>
-          <p>Any repository containing real personal data is private by default. Public is opt-in and requires explicit approval. Products collect nothing they don't need, which for most of them means nothing at all.</p>
-        </div>
-        <div class="rule reveal">
-          <h3>Own the exit</h3>
-          <p>Before any external tool or service joins the stack, one question: if this vendor disappeared tomorrow, what breaks? Static hosting, standard-library scripts, and a mirrored second host mean the answer stays "nothing important."</p>
-        </div>
-        <div class="rule reveal">
-          <h3><svg class="drill-icon" viewBox="0 0 40 24" aria-hidden="true">
-              <g class="flame">
-                <path d="M31 13c1.4-2 .6-4-.6-5 .3 1.4-.4 1.9-1 1.4.4-1.8-.7-3-2-3.4 1 2-.2 2.6-1 2 .2 1.6-.8 2-1.4 3-1 1.6.2 3.6 2 4 2.2.5 4.4-.5 4-2z" fill="var(--color-accent-raw)"/>
-              </g>
-              <g class="truck">
-                <rect x="2" y="10" width="16" height="7" rx="1.5" fill="var(--color-primary)"/>
-                <rect x="14" y="7" width="8" height="10" rx="1.2" fill="var(--color-primary)"/>
-                <rect x="16" y="9" width="4" height="3" rx="0.6" fill="var(--color-surface)"/>
-                <circle cx="6" cy="18" r="2.2" fill="var(--color-text)"/>
-                <circle cx="17" cy="18" r="2.2" fill="var(--color-text)"/>
-                <rect x="3" y="8" width="10" height="1.4" fill="var(--color-accent-raw)"/>
-              </g>
-            </svg>Fire drills, not fantasy</h3>
-          <p>Every fallback above gets tested, not just claimed. A scheduled drill pretends a core service is gone and proves the documented exit path actually works. The first one found two silent failures: a restore path broken on Windows, and a "weekly" backup that had run exactly once. Both were fixed the same hour.</p>
-        </div>
-      </div>
+  <section class="cta-band" aria-label="Next step">
+    <div>
+      <h2>Worth a conversation?</h2>
+      <p>Available for fractional roles, time-bound strategic initiatives, and hands-on operational builds.</p>
     </div>
-  </section>
-
-  <!-- ================= PORTFOLIO ================= -->
-  <section class="section" id="portfolio" aria-labelledby="portfolio-heading">
-    <div class="wrap">
-      <div class="section-head">
-        <p class="eyebrow">The products</p>
-        <h2 id="portfolio-heading">Six alpha-stage products. First client: ourselves.</h2>
-        <p>Everything below was built on the system described above, by one person. All six products are alpha-stage: useful experiments, not finished products. Digital Confidence Centre is the most mature and closest to a full release. Each has a written strategy brief covering its market, its differentiation, and honestly, its open problems.</p>
-      </div>
-      <div class="products-grid">
-        <div class="product-card reveal">
-          <div class="product-top"><h3>Digital Confidence Centre</h3><span class="badge">Most mature alpha</span></div>
-          <p class="product-for">For libraries, municipalities, and older adults</p>
-          <p>A 35-module digital literacy platform, WCAG AA accessible, built to help fill the gap left when federal digital literacy funding was cut. Rebuilt with a warmer identity in the July 2026 run.</p>
-          <div class="product-links">
-            <a class="card-link" href="https://twobirds-kramerica.github.io/digital-confidence/" target="_blank" rel="noopener">Open the product <span class="arrow" aria-hidden="true">&rarr;</span></a>
-          </div>
-        </div>
-        <div class="product-card reveal">
-          <div class="product-top"><h3>Clarity</h3><span class="badge quiet">Alpha</span></div>
-          <p class="product-for">For Ontario small business owners</p>
-          <p>A free AI readiness diagnostic: a short, honest assessment in, a personalised SWOT and action plan out. The v2 rebuild, with its own editorial identity, shipped as a preview in the July 2026 run.</p>
-          <div class="product-links">
-            <a class="card-link" href="https://twobirds-kramerica.github.io/clarity/" target="_blank" rel="noopener">Open the product <span class="arrow" aria-hidden="true">&rarr;</span></a>
-            <a class="card-link" href="https://twobirds-kramerica.github.io/clarity/v2-lab/" target="_blank" rel="noopener">v2 preview <span class="arrow" aria-hidden="true">&rarr;</span></a>
-          </div>
-        </div>
-        <div class="product-card reveal">
-          <div class="product-top"><h3>Career Coach</h3><span class="badge quiet">Alpha</span></div>
-          <p class="product-for">For job seekers and career centres</p>
-          <p>An AI-assisted job search tool that pulls live Statistics Canada unemployment data monthly. The v2 rebuild introduced a verdict-driven flow that tells you plainly whether a posting is worth your time.</p>
-          <div class="product-links">
-            <a class="card-link" href="https://twobirds-kramerica.github.io/career-coach/" target="_blank" rel="noopener">Open the product <span class="arrow" aria-hidden="true">&rarr;</span></a>
-            <a class="card-link" href="https://twobirds-kramerica.github.io/career-coach/v2-lab/" target="_blank" rel="noopener">v2 preview <span class="arrow" aria-hidden="true">&rarr;</span></a>
-          </div>
-        </div>
-        <div class="product-card reveal">
-          <div class="product-top"><h3>Digital Confidence Centre: Kids</h3><span class="badge quiet">Alpha</span></div>
-          <p class="product-for">For families, school boards, and libraries</p>
-          <p>Digital literacy for children, built around family co-use rather than solo screen time. No logins, no data collection, Canadian escalation paths. The strategy brief is candid: the curriculum giants are free, so the wedge is the model, not more modules.</p>
-        </div>
-        <div class="product-card reveal">
-          <div class="product-top"><h3>KevsCasa</h3><span class="badge quiet">Alpha</span></div>
-          <p class="product-for">For housing navigators and the families they serve</p>
-          <p>A ranked apartment shortlist tool born from a real search for a real person. Its edge is verification: knowing which listings are genuine, current, and safe. Repositioning toward settlement workers who search on behalf of others.</p>
-        </div>
-        <div class="product-card reveal">
-          <div class="product-top"><h3>NormeScore</h3><span class="badge quiet">Alpha</span></div>
-          <p class="product-for">For regulated Canadian professionals</p>
-          <p>A technology-readiness diagnostic with sourced Canadian benchmarks, so an adviser can see where their own practice stands before advising clients on technology. Spec complete; deliberately held at the gate until one positioning decision is made.</p>
-        </div>
-      </div>
-
-      <p class="shop-note reveal">
-        <svg class="shop-note-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 9l1.5-4.5A1 1 0 0 1 5.45 4h13.1a1 1 0 0 1 .95.5L21 9"/>
-          <path d="M3 9h18v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9z"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/>
-        </svg>
-        <span>And the shop window was built on the shop floor. This site, including the page you're reading, went through the same system as everything above: the same design tokens, the same accessibility checks in both themes, the same automated gates on every push. It isn't a product, it's the proof.</span>
-      </p>
-    </div>
-  </section>
-
-  <!-- ================= WHAT THIS IS NOT ================= -->
-  <section class="section" id="honest" aria-labelledby="honest-heading">
-    <div class="wrap">
-      <div class="section-head">
-        <p class="eyebrow">Keeping it honest</p>
-        <h2 id="honest-heading">What this is not</h2>
-      </div>
-      <div class="role-col reveal" style="max-width: 72ch;">
-        <ul>
-          <li><strong>It's not a claim that I'm an engineer.</strong> I can't review a pull request line by line, and I don't pretend to. What I can do is design a system where the checks don't depend on me being one.</li>
-          <li><strong>It's not fully hands-off.</strong> The system runs unattended for hours, not weeks. It works because a human sets direction, reviews output, and makes the calls it queues up. That's by design, not a limitation I'm hiding.</li>
-          <li><strong>It's not finished.</strong> Every product above is alpha-stage, and the run reports say so plainly. I'd rather show the real maturity than a wall of green badges.</li>
-          <li><strong>It's not for sale as software.</strong> The HAL Stack is how I work, and the strongest evidence I can offer of what that work looks like. What I bring to a business is the operations judgement that designed it.</li>
-        </ul>
-      </div>
-    </div>
-  </section>
-
-  <!-- ================= CLOSE / CTA ================= -->
-  <section class="section" id="contact" aria-labelledby="close-heading">
-    <div class="wrap">
-      <div class="close-grid">
-        <!-- Ambient brand build, moved here from the hero: two chevrons
-             converge, lock, the frame draws itself, then a light traces the
-             border on an infinite loop. Decorative only, hidden from
-             assistive tech, and it stops entirely under reduced-motion. -->
-        <div class="close-mark" aria-hidden="true">
-          <div class="plate">
-            <svg class="plate-beam" viewBox="0 0 300 260" preserveAspectRatio="none">
-              <defs>
-                <linearGradient id="markGrad" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stop-color="#6FA3DA"/><stop offset="100%" stop-color="#3D6FA8"/>
-                </linearGradient>
-                <linearGradient id="beamGrad" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%"   stop-color="#0066CC" stop-opacity="0"/>
-                  <stop offset="45%"  stop-color="#0066CC" stop-opacity=".95"/>
-                  <stop offset="100%" stop-color="#0066CC" stop-opacity="0"/>
-                </linearGradient>
-              </defs>
-              <rect x="1.5" y="1.5" width="297" height="257" rx="17" pathLength="1000"/>
-              <circle class="glint g1" cx="281" cy="18"  r="2.6"/>
-              <circle class="glint g2" cx="281" cy="241" r="2.6"/>
-              <circle class="glint g3" cx="18"  cy="241" r="2.6"/>
-              <circle class="glint g4" cx="18"  cy="18"  r="2.6"/>
-            </svg>
-
-            <p class="plate-word">Two Birds Innovation</p>
-
-            <svg class="plate-mark" viewBox="150 140 730 750">
-              <polyline class="pm-line" points="210,195 550,335 210,475" pathLength="100" stroke="url(#markGrad)"/>
-              <polyline class="pm-line pm-line-2" points="814,549 474,689 814,829" pathLength="100" stroke="url(#markGrad)"/>
-              <circle class="pm-dot" cx="550" cy="335" r="34" fill="url(#markGrad)"/>
-              <circle class="pm-dot" cx="210" cy="195" r="34" fill="url(#markGrad)"/>
-              <circle class="pm-dot" cx="474" cy="689" r="34" fill="url(#markGrad)"/>
-              <circle class="pm-dot" cx="814" cy="829" r="34" fill="url(#markGrad)"/>
-            </svg>
-
-            <p class="plate-tag">
-              <span>Service.</span>
-              <span>Innovation.</span>
-              <span><b>Simplified.</b></span>
-            </p>
-          </div>
-        </div>
-
-        <div class="section-head" style="margin-bottom: 0;">
-          <p class="eyebrow">The point of all this</p>
-          <h2 id="close-heading">This is how I would work for you</h2>
-          <p>This is what it looks like when I'm given an ambiguous problem and room to operate. Direction gets set, systems get built, output gets verified, and the reporting is honest about what's done and what isn't. If you run a business: I've already worked through the trial and error on my own products, on my own time. You get it simplified.</p>
-        </div>
-      </div>
-      <div class="cta-block" style="margin-top: 0;">
-        <h2>Worth a conversation?</h2>
-        <p>30 minutes. Bring a problem, ambiguity welcome. I'll tell you honestly whether I'm the right fit, and if I'm not, where to look instead.</p>
-        <a href="https://cal.com/twobirds-4n5ajg/30min" target="_blank" rel="noopener" class="btn">Book a free conversation <span class="arrow" aria-hidden="true">&rarr;</span></a>
-        <p class="cta-alt">Or find me on <a href="https://www.linkedin.com/in/aaronpatzalek/" target="_blank" rel="noopener">LinkedIn</a>.</p>
-      </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <a class="btn btn-primary" href="../consulting.html">Explore working together</a>
+      <a class="btn btn-ghost" href="../hal-business.html">Read the business view</a>
     </div>
   </section>
 
 </main>
 
-<footer class="site-footer" aria-label="Site footer">
-  <div class="wrap footer-row">
-    <ul class="footer-links">
-      <li><a href="index.html">About Aaron</a></li>
-      <li><a href="../sitemap.html">Site map</a></li>
-      <li><a href="https://www.linkedin.com/in/aaronpatzalek/" target="_blank" rel="noopener">LinkedIn</a></li>
-      <li><a href="https://cal.com/twobirds-4n5ajg/30min" target="_blank" rel="noopener">Book a call</a></li>
-    </ul>
-    <span>&copy; <span id="copyright-year">2026</span> Aaron Patzalek &middot; Two Birds Innovation &middot; St. Thomas, Ontario</span>
-  </div>
+<footer class="wrap">
+  <span>Aaron Patzalek · St. Thomas, Ontario, Canada · Two Birds Innovation</span>
+  <span><a href="../index.html">Home</a> · <a href="../hal.html">Technical Stack</a> · <a href="../architecture.html">Architecture</a> · <a href="../sitemap.html">Site map</a></span>
 </footer>
 
-<script>document.getElementById('copyright-year').textContent = new Date().getFullYear();</script>
-<script src="js/theme.js"></script>
-  <script src="feedback-widget.js" defer></script>
+<script>
+(function(){
+  const tabs = document.querySelectorAll('.pitch-tab');
+  const panels = {
+    '5w': document.getElementById('panel-5w'),
+    '20s': document.getElementById('panel-20s'),
+    'how': document.getElementById('panel-how')
+  };
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      tabs.forEach(t => t.setAttribute('aria-selected', String(t === tab)));
+      Object.entries(panels).forEach(([k, p]) => p.classList.toggle('active', k === tab.dataset.tab));
+    });
+  });
+})();
+</script>
 </body>
 </html>
