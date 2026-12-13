@@ -975,6 +975,7 @@
     <div class="build-num" id="build-count" data-claim="commit-count" data-src="github:twobirds-kramerica default-branch commits since 2026-01-01" data-v="2" data-c="3" data-verified="2026-12-04">8,379</div>
     <div class="build-label">
       <strong>Commits across 15 repositories, counted 4 December 2026.</strong>
+      <span id="build-count-stale" hidden>Refresh overdue. This is the last verified count. </span>
       Every one written through an AI agent that reads the codebase, edits files,
       runs the tests, and commits to Git. One business person,
       no engineering team, zero lines of code written by hand.
@@ -1050,7 +1051,7 @@
 <section class="reveal">
   <div class="eyebrow">What's Connected</div>
   <h2>The stack</h2>
-  <p>Counted from the repository and the live configuration. The figures below are recomputed by the nightly build, and the date on each one says when it last was.</p>
+  <p>This is a snapshot of the repository and configuration. The date above is when the commit and repository totals were last verified.</p>
 
   <div class="callout">
     <div class="callout-eye">📊 Capability snapshot</div>
@@ -1219,7 +1220,7 @@
           <div class="step-n"><span class="step-icon" aria-hidden="true">🩺</span>8</div>
           <div>
             <div class="step-title">Nightly build and health checks</div>
-            <p class="step-body">At 2am the overnight build re-checks every product, re-syncs the repos and recomputes the numbers on this page. A health check runs whenever a session starts, and scheduled jobs leave a heartbeat, so a job that goes quiet is flagged within a day or two.</p>
+            <p class="step-body">At 2am the overnight build re-checks the products and re-syncs repositories. The commit and repository totals only get a new date after a successful refresh. A health check runs whenever a session starts, and scheduled jobs leave a heartbeat, so a job that goes quiet is flagged within a day or two.</p>
             <div class="tags"><span class="tag">Task Scheduler</span><span class="tag">heartbeats</span><span class="tag">claims check</span></div>
           </div>
         </div>
@@ -1509,7 +1510,7 @@
         <div class="loop-time">2:08 am</div>
         <div>
           <div class="loop-title">Numbers on this page recomputed</div>
-          <p class="loop-detail">The claims check re-counts commits, repositories, skills, engines and products from their sources and stamps the date it ran. If this job does not run, the date visibly stops moving.</p>
+          <p class="loop-detail">The claims checker verifies figures against their sources. If it cannot verify the commit and repository totals, the last verified snapshot stays visible.</p>
         </div>
       </div>
     </div>
@@ -1783,6 +1784,18 @@
   // that script is now the source of "is this still true", not a human re-running the command above.
   (function() {
     const hero = document.getElementById('build-count');
+    const staleNotice = document.getElementById('build-count-stale');
+    if (hero && staleNotice) {
+      const verified = /^\d{4}-\d{2}-\d{2}$/.test(hero.dataset.verified || '')
+        ? Date.parse(hero.dataset.verified) : NaN;
+      const local = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit'
+      }).formatToParts(new Date());
+      const part = (type) => local.find((entry) => entry.type === type).value;
+      const today = Date.parse(part('year') + '-' + part('month') + '-' + part('day'));
+      staleNotice.hidden = Number.isFinite(verified) && today >= verified &&
+        today - verified <= 2 * 86400000;
+    }
     // Source of truth is the data-claim="commit-count" annotation on #build-count itself
     // (see claim-spec.md §5.2) -- read it live instead of duplicating the number here.
     const COMMIT_COUNT = hero ? parseInt((hero.dataset.final || hero.textContent).replace(/[^0-9]/g, ''), 10) || 0 : 0;
