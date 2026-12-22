@@ -1092,12 +1092,12 @@
 
   <p style="font-size:.85rem;color:var(--muted);margin-bottom:9px;">Voice and phone:</p>
   <div class="chip-cloud" style="margin-bottom:24px;">
-    <span class="chip on">Local dictation (Whisper)</span><span class="chip on">Telegram voice notes</span><span class="chip on">Text-to-speech (Kokoro)</span><span class="chip on">Business phone line (VoIP.ms)</span><span class="chip on">Project Harrier (alpha)</span>
+    <span class="chip on">Local dictation (Whisper)</span><span class="chip on">Telegram voice notes</span><span class="chip on">Text-to-speech (Kokoro)</span><span class="chip on">Business phone line (VoIP.ms)</span><span class="chip on">Project Harrier (alpha, paused)</span>
   </div>
 
   <p style="font-size:.85rem;color:var(--muted);margin-bottom:9px;">Orchestration, routing, and tools in trial:</p>
   <div class="chip-cloud" style="margin-bottom:24px;">
-    <span class="chip on">Multi-tab workspace (with portable laptop failover)</span><span class="chip on">Specialist routing (by file path, zero tokens)</span><span class="chip on">Fail-closed preflight and receipts</span><span class="chip on">n8n (scheduled jobs on always-on host)</span><span class="chip">Isolated agent sandbox trials (Hermes and Orca on HP 6200)</span>
+    <span class="chip on">Multi-tab workspace (with portable laptop failover)</span><span class="chip on">Specialist routing (by file path, zero tokens)</span><span class="chip on">Fail-closed preflight and receipts</span><span class="chip on">n8n (scheduled jobs on always-on host)</span><span class="chip">Agent tool trials (Hermes and Orca)</span>
   </div>
 
   <p style="font-size:.85rem;color:var(--muted);margin-bottom:9px;">Also available on demand in Claude.ai (account connectors, not counted above):</p>
@@ -1165,7 +1165,7 @@
           <div class="step-n"><span class="step-icon" aria-hidden="true">🧭</span>3</div>
           <div>
             <div class="step-title">The orchestrator picks the job</div>
-            <p class="step-body">An operating-system timer, not an open terminal, wakes the supervisor every ten minutes. It picks the next job by priority, checks it for collisions and design gates, and dispatches it to headless workers so Aaron's interactive terminal stays free of sprawl.</p>
+            <p class="step-body">While a run is armed, an operating-system timer, not an open terminal, wakes the supervisor every ten minutes. It picks the next job by priority, checks it for collisions and design gates, and dispatches it to headless workers so Aaron's interactive terminal stays free of sprawl.</p>
             <div class="tags"><span class="tag">overnight-loop.py</span><span class="tag">systemd / Task Scheduler</span><span class="tag">priority order</span></div>
           </div>
         </div>
@@ -1174,8 +1174,8 @@
           <div class="step-n"><span class="step-icon" aria-hidden="true">🔀</span>4</div>
           <div>
             <div class="step-title">Engines take turns</div>
-            <p class="step-body">Claude Code dispatches, while Codex, OpenCode and Antigravity share execution and research. Paid accounts are held to weekly usage caps to prevent exhaustion. A capped, down or switched-off engine is skipped automatically and the next one takes the job.</p>
-            <div class="tags"><span class="tag">weekly caps</span><span class="tag">failover</span><span class="tag">on/off file</span></div>
+            <p class="step-body">Claude Code dispatches, while Codex, OpenCode and Antigravity share execution and research. Paid accounts have weekly usage warning lines. An exhausted, down or switched-off engine is skipped automatically and the next one takes the job.</p>
+            <div class="tags"><span class="tag">weekly usage lines</span><span class="tag">failover</span><span class="tag">on/off file</span></div>
           </div>
         </div>
       </div>
@@ -1220,7 +1220,7 @@
           <div class="step-n"><span class="step-icon" aria-hidden="true">🩺</span>8</div>
           <div>
             <div class="step-title">Nightly build and health checks</div>
-            <p class="step-body">At 2am the overnight build re-checks the products and re-syncs repositories. The commit and repository totals only get a new date after a successful refresh. A health check runs whenever a session starts, and scheduled jobs leave a heartbeat, so a job that goes quiet is flagged within a day or two.</p>
+            <p class="step-body">The 2am overnight build is designed to re-check the products and re-sync repositories; recent runs are not confirmed. The commit and repository totals only get a new date after a successful refresh. A health check runs whenever a session starts, and scheduled jobs leave a heartbeat, so a job that goes quiet is flagged within a day or two.</p>
             <div class="tags"><span class="tag">Task Scheduler</span><span class="tag">heartbeats</span><span class="tag">claims check</span></div>
           </div>
         </div>
@@ -1276,8 +1276,8 @@
           <span class="pill" data-tip-title="Sprint queue" data-tip="Every job is filed in Git (and mirrored in Notion) with a priority, an effort and return rating, and an owner. An autonomy check filters what an agent handles by itself.">Sprint queue</span>
           <span class="pill" data-tip-title="Orchestrator" data-tip="An operating-system timer wakes a supervisor every ten minutes. It picks the next job by priority, watches the running one, and survives closed terminals and reboots. Closing the laptop lid on a terminal does not stop it.">Orchestrator</span>
           <span class="pill" data-tip-title="Headless sprint runner" data-tip="Runs one job unattended in a disposable clone of the repo. The engine only sees the clone, may only edit declared paths, cannot delete or rename, and its result is secret-scanned and landed fast-forward only.">Headless sprint runner</span>
-          <span class="pill" data-tip-title="Engine routing and weekly caps" data-tip="Chooses an engine for each job. The two main paid accounts have a weekly usage cap; a capped, failed or switched-off engine is skipped and the next eligible one takes the job. Engines can be switched off with one line in a file.">Engine routing + weekly caps</span>
-          <span class="pill" data-tip-title="Overnight build (2am)" data-tip="Windows Task Scheduler fires at 2am every night. Runs repo syncs, Lighthouse audits, smoke tests, autonomy audit, outbox sender, claims check and morning briefing. No external cron service.">Overnight build (2am)</span>
+          <span class="pill" data-tip-title="Engine routing and weekly usage lines" data-tip="Chooses an engine for each job. The two main paid accounts have a weekly usage warning line; an exhausted, failed or switched-off engine is skipped and the next eligible one takes the job. Engines can be switched off with one line in a file.">Engine routing + usage lines</span>
+          <span class="pill" data-tip-title="Overnight build (2am)" data-tip="A Windows Task Scheduler job designed for 2am each night; recent runs are not confirmed. It runs repo syncs, Lighthouse audits, smoke tests, autonomy audit, outbox sender, claims check and morning briefing. No external cron service.">Overnight build (2am)</span>
           <span class="pill" data-tip-title="Playwright smoke tests" data-tip="Headless Chromium hits every live product nightly. Checks key page elements and user flows. Screenshots are saved on failure.">Playwright smoke tests</span>
           <span class="pill" data-tip-title="Uptime monitor" data-tip="uptime-monitor.py checks all product URLs nightly. Logs status codes and flags anything that returns an error before the morning session starts.">Uptime monitor</span>
           <span class="pill" data-tip-title="Autonomy audit" data-tip="Scans every open backlog item each night. Anything an agent can execute without human input gets flagged for the agent and never reaches the human queue.">Autonomy audit</span>
@@ -1285,7 +1285,7 @@
           <span class="pill" data-tip-title="n8n" data-tip="Self-hosted workflow automation. Runs scheduled and triggered jobs on the always-on machine (m73).">n8n</span>
           <span class="pill" data-tip-title="Dynamic Workflows" data-tip="A built-in Claude Code feature. Trialled and passed once, on a content-freshness sweep. It runs only on the Claude plan, so this capability depends on Claude.">Dynamic Workflows</span>
           <span class="pill" data-tip-title="Scribe intake" data-tip="Checks a Telegram inbox every 15 minutes for forwarded videos, links and voice notes, transcribes them on the machine, scores them against current work and files them.">Scribe intake</span>
-          <span class="pill" data-tip-title="Project Harrier" data-tip="A mobile voice and text agent. A voice note from a phone is transcribed locally, then turned into a calendar invite, a formatted Google Doc or a Notion page. Transcription is local, and a safe hold replaces any pay-per-use fallback.">Project Harrier (alpha)</span>
+          <span class="pill" data-tip-title="Project Harrier" data-tip="A mobile voice and text agent. A voice note from a phone is transcribed locally, then turned into a calendar invite, a formatted Google Doc or a Notion page. Transcription is local, and a safe hold replaces any pay-per-use fallback.">Project Harrier (alpha, paused)</span>
           <span class="pill" data-tip-title="The Chronicler" data-tip="Structured memory layer. Captures every decision, sprint, and pivot in a searchable log any agent can query.">The Chronicler</span>
           <span class="pill" data-tip-title="Job scanner" data-tip="Daily scan of job boards. Scores each posting against a CV profile and routes the highest-fit roles into a pipeline file. Runs on a schedule, with a freshness check on its output.">Job scanner</span>
           <span class="pill" data-tip-title="Daily briefing (Logan v3)" data-tip="Logan is the morning briefing agent. Reads overnight results and priority items, writes a plain-English summary. Ready when the laptop opens.">Daily briefing (Logan v3)</span>
@@ -1302,7 +1302,7 @@
           <span class="pill" data-tip-title="Codex" data-tip="Headless code runner. Executes autonomous sprints unattended in disposable clones with separate git stores (ADR-0067), reporting results for morning review.">Codex</span>
           <span class="pill" data-tip-title="OpenCode" data-tip="Handles browser work and open models, reached through a local gateway (OmniRoute) on an existing OpenCode Go subscription.">OpenCode</span>
           <span class="pill" data-tip-title="Antigravity and Gemini" data-tip="Multi-model deep research and capacity overflow engine on Google AI Pro (pay-per-use API off). Pairs Gemini Flash and Pro models for broad audits without consuming interactive tokens.">Antigravity + Gemini</span>
-          <span class="pill" data-tip-title="Isolated agent sandbox trials (Hermes and Orca)" data-tip="Two open-source agent tools (Hermes Agent and Orca) were tested under strict isolation in an offline Windows Sandbox on the HP 6200. Orca was declined as the primary orchestrator; Hermes stays scoped to an offline sandbox trial.">Isolated sandbox trials (Hermes, Orca)</span>
+          <span class="pill" data-tip-title="Agent tool trials (Hermes and Orca)" data-tip="Two open-source agent tools on a separate always-on Linux computer, each under its own limited account. Hermes Agent runs with a phone chat connection. The Orca server is running, but its first test task is not yet confirmed. Neither replaces the existing orchestrator.">Agent tool trials (Hermes, Orca)</span>
           <span class="pill" data-tip-title="Path-based specialist routing" data-tip="A deterministic local script maps changed file paths to operational specialists (such as cross-surface parity and security) and emits compact checklists with zero AI tokens when idle. Strategic boards remain on-demand.">Path-based specialist routing</span>
           <span class="pill" data-tip-title="Standing-answer check and batched action queue (Ask Gate and Unlock Queue)" data-tip="Checks standing answers from history before interrupting Aaron. Genuine human-only steps (credentials, payments, physical actions) are batched into one sitting.">Standing-answer check + action queue</span>
           <span class="pill hi" data-tip-title="MCP servers wired into the engine configs" data-tip="MCP (Model Context Protocol) servers connect an engine to tools: GitHub, Notion, Playwright, NotebookLM, Context7, and Sequential Thinking."><span data-claim="mcp-shared-count" data-src="distinct MCP servers across the committed engine configs" data-v="2" data-c="3" data-verified="2026-12-04">6</span> MCP servers wired</span>
@@ -1398,7 +1398,7 @@
     <div class="gate">
       <div class="gate-icon">🔢</div>
       <div class="gate-name">Token Guard</div>
-      <div class="gate-when">Always on — every AI session</div>
+      <div class="gate-when">Script on file, live wiring not confirmed</div>
       <p class="gate-body">The guard blocks an identical call repeated three times in a row and any touch of credential files, and warns and logs when a single turn passes 120 and then 200 tool calls. The warnings never stop the work; they make a runaway loop visible.</p>
     </div>
     <div class="gate">
@@ -1417,7 +1417,7 @@
       <div class="gate-icon">⚖️</div>
       <div class="gate-name">Capacity Caps</div>
       <div class="gate-when">Fires before an engine takes a job</div>
-      <p class="gate-body">The two main paid AI accounts each have a weekly usage cap of 75%. Past it, the engine is skipped until its weekly reset, so no subscription is run dry and no engine becomes a hidden single point of failure.</p>
+      <p class="gate-body">The two main paid AI accounts each have a weekly usage line at 75%. For Codex it is a warning, and work stops only when the allowance is actually used up. Automated runs do not use the primary Claude account.</p>
     </div>
     <div class="gate">
       <div class="gate-icon">🔬</div>
@@ -1431,7 +1431,8 @@
 <!-- ═══ OVERNIGHT ═════════════════════════════════════════════════════════ -->
 <section class="reveal">
   <div class="eyebrow">The Overnight Loop</div>
-  <h2>What runs at 2am every night, and all day</h2>
+  <h2>The 2am schedule, and what runs all day</h2>
+  <p style="margin-bottom:26px;">The 2am steps below are the local schedule as designed. The last overnight build commit found in the main HAL repository is dated 28 October 2026, so treat those steps as unconfirmed. A separate cloud health check runs on some weekdays.</p>
 
   <div class="loop stagger">
     <div class="loop-row">
@@ -1520,7 +1521,7 @@
         <div class="loop-time">Every 10 min</div>
         <div>
           <div class="loop-title">Orchestrator tick</div>
-          <p class="loop-detail">An operating-system timer wakes the supervisor. It dispatches the next eligible job, watches the one in flight, and moves a stuck job to another engine. No terminal has to stay open.</p>
+          <p class="loop-detail">While a run is armed, an operating-system timer wakes the supervisor. It dispatches the next eligible job, watches the one in flight, and moves a stuck job to another engine. No terminal has to stay open.</p>
         </div>
       </div>
     </div>
@@ -1625,7 +1626,7 @@
       <tbody>
         <tr><td>Hosting</td><td><span class="yes">GitHub Pages</span></td><td><span class="no">Vercel / Netlify</span></td></tr>
         <tr><td>Scripting</td><td><span class="yes">Python stdlib</span></td><td><span class="no">npm packages</span></td></tr>
-        <tr><td>Scheduler</td><td><span class="yes">Task Scheduler</span></td><td><span class="no">Cloud cron SaaS</span></td></tr>
+        <tr><td>Scheduler</td><td><span class="yes">systemd, cron, Task Scheduler</span></td><td><span class="no">Cloud cron SaaS</span></td></tr>
         <tr><td>Monitoring</td><td><span class="yes">uptime-monitor.py</span></td><td><span class="no">Datadog / PagerDuty</span></td></tr>
         <tr><td>Smoke tests</td><td><span class="yes">Playwright OSS</span></td><td><span class="no">BrowserStack</span></td></tr>
         <tr><td>Email send</td><td><span class="yes">smtplib (Gmail)</span></td><td><span class="no">SendGrid / Mailchimp</span></td></tr>
@@ -1672,8 +1673,8 @@
       <div class="product-icon">🧭</div>
       <div class="product-name">Idea-triage pipeline &amp; isolated sandbox trials</div>
       <span class="badge badge-build">In trial</span>
-      <div class="product-for">→ 1,013-idea scoring &amp; HP 6200 sandbox</div>
-      <p class="product-body">Running a 1,013-idea scoring and 9-voice synthesis pipeline (internally called Magpie), alongside an isolated Windows Sandbox trial on the HP 6200 for Hermes Agent (with Orca declined as primary orchestrator).</p>
+      <div class="product-for">→ 1,013-idea scoring &amp; agent tool trials</div>
+      <p class="product-body">Running a 1,013-idea scoring and 9-voice synthesis pipeline (internally called Magpie), alongside separate trials of Hermes Agent and Orca on an always-on Linux computer (Orca declined as primary orchestrator).</p>
     </div>
 
     <div class="product">
