@@ -1350,7 +1350,6 @@
           <span class="pill tl">Audio stays local</span>
           <span class="pill tl">A reason on file for every tool</span>
           <span class="pill tl">Canadian English</span>
-          <span class="pill tl">SR&amp;ED-tracked research</span>
           <span class="pill tl">Decapitation-checklist gated</span>
         </div>
       </div>
@@ -1795,7 +1794,7 @@
       const part = (type) => local.find((entry) => entry.type === type).value;
       const today = Date.parse(part('year') + '-' + part('month') + '-' + part('day'));
       staleNotice.hidden = Number.isFinite(verified) && today >= verified &&
-        today - verified <= 2 * 86400000;
+        today - verified <= 30 * 86400000;
     }
     // Source of truth is the data-claim="commit-count" annotation on #build-count itself
     // (see claim-spec.md §5.2) -- read it live instead of duplicating the number here.
